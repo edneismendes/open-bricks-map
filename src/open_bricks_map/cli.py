@@ -49,5 +49,34 @@ def setup_catalog_main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def load_ref_sp_saude_main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="obm-load-ref-sp-saude",
+        description="Load SES-SP health regions (municípios, RS, RRAS, DRS) into the ref layer.",
+    )
+    parser.add_argument("--data-dir", required=True, help="Folder with the SES-SP GeoJSON files")
+    parser.add_argument("--catalog", default=ObmConfig.catalog)
+    parser.add_argument("--schema-prefix", default="")
+    parser.add_argument(
+        "--check-only", action="store_true", help="Validate the files without Spark."
+    )
+    args = parser.parse_args(argv)
+
+    from open_bricks_map.ref import sp_saude
+
+    layers = sp_saude.load_layers(args.data_dir)
+    summary = ", ".join(f"{name}={len(rows)}" for name, rows in layers.items())
+    print(f"OPEN BRICKS MAP: arquivos válidos ({summary}).")
+    if args.check_only:
+        return 0
+
+    from open_bricks_map.spark import get_spark
+
+    cfg = ObmConfig(catalog=args.catalog, schema_prefix=args.schema_prefix)
+    for table in sp_saude.write_tables(get_spark(), cfg, layers):
+        print(f"  criada: {table}")
+    return 0
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(setup_catalog_main())

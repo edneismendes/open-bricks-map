@@ -37,7 +37,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - run: pip install -e ".[local,dev]"
-      - run: pytest -q
+      - name: Tests (incl. Delta + Sedona integration)
+        run: |
+          export OBM_SPARK_PACKAGES=$(python -c "from open_bricks_map.spark import LOCAL_PACKAGES as p; print(p)")
+          pytest -q
 
   bundle:
     runs-on: ubuntu-latest

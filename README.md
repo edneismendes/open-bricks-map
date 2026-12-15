@@ -6,7 +6,7 @@ Delta Lake e Unity Catalog, sem licenças proprietárias de GIS.
 
 > 🇬🇧 English summary below.
 
-> **Status:** pré-alfa (v0.1.0.dev0). A fundação do projeto está pronta; a ingestão OSM vem a seguir.
+> **Status:** pré-alfa (v0.1.0.dev0). Fundação pronta e regiões de saúde de SP carregáveis; a ingestão OSM vem a seguir.
 
 ## Por que existe
 
@@ -45,9 +45,14 @@ git clone https://github.com/edneismendes/open-bricks-map.git
 cd open-bricks-map
 databricks bundle deploy -t dev
 databricks bundle run obm_setup_catalog -t dev
+databricks bundle run obm_load_ref_sp_saude -t dev   # regiões de saúde de SP
 ```
 
-Isso cria o catálogo `open_bricks_map` com os schemas `dev_bronze`, `dev_silver`, `dev_gold` e `dev_ref`.
+O segundo job carrega as camadas da SES-SP (645 municípios, 63 Regiões de Saúde, 19 RRAS e 17 DRS)
+em `ref` e cria `gold.municipios_saude`, onde o DRS de cada município vem de uma junção espacial.
+Requer as funções `ST_` nativas (Databricks Runtime 17.1+ ou serverless).
+
+O primeiro cria o catálogo `open_bricks_map` com os schemas `dev_bronze`, `dev_silver`, `dev_gold` e `dev_ref`.
 Variáveis úteis: `--var catalog=meu_catalogo`, `--var reader_groups=analistas`,
 `--var writer_groups=engenharia_dados`.
 
@@ -65,7 +70,8 @@ Requer Python 3.10+ e Java 17+.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[local,dev]"
-pytest
+./scripts/ci.sh          # lint + testes + wheel (o mesmo que o CI)
+./scripts/ci.sh --full   # inclui integração com Delta Lake + Sedona (baixa os jars uma vez)
 ```
 
 ## Roteiro
@@ -73,7 +79,8 @@ pytest
 | Fase | Entrega | Status |
 |------|---------|--------|
 | 1 | Fundação: pacote Python, Unity Catalog, Asset Bundle, CI | ✅ |
-| 2 | Ingestão OSM (PBF → Delta) e camada de regiões de saúde (GeoJSON) | 🔜 |
+| 2a | Camada de referência: regiões de saúde de SP (municípios, RS, RRAS, DRS) | ✅ |
+| 2b | Ingestão OSM (PBF → Delta: nós, vias, relações) | 🔜 |
 | 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | ⏳ |
 | 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
 

@@ -29,6 +29,8 @@ local = [
   "pyspark>=3.5",
   "apache-sedona>=1.7",
   "shapely>=2.0",
+  "pandas>=2.0",
+  "pyarrow>=15",
 ]
 dev = [
   "pytest>=8",
@@ -37,6 +39,7 @@ dev = [
 
 [project.scripts]
 obm-setup-catalog = "open_bricks_map.cli:setup_catalog_main"
+obm-load-ref-sp-saude = "open_bricks_map.cli:load_ref_sp_saude_main"
 
 [project.urls]
 Homepage = "https://github.com/edneismendes/open-bricks-map"
@@ -50,6 +53,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
   "spark: tests that start a local Spark session (slower; need Java 17+)",
+  "sedona: tests that need Delta + Sedona jars (set OBM_SPARK_PACKAGES)",
 ]
 
 [tool.ruff]

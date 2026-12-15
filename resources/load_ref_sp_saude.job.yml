@@ -1,0 +1,29 @@
+resources:
+  jobs:
+    obm_load_ref_sp_saude:
+      name: "[OPEN BRICKS MAP] Load SES-SP health regions"
+      description: >
+        Loads municípios, Regiões de Saúde, RRAS and DRS (SES-SP) into the ref layer and
+        builds gold.municipios_saude with a spatial join. Needs native ST_ functions
+        (Databricks Runtime 17.1+ or serverless).
+      tags:
+        project: open_bricks_map
+      tasks:
+        - task_key: load_ref_sp_saude
+          environment_key: default
+          python_wheel_task:
+            package_name: open_bricks_map
+            entry_point: obm-load-ref-sp-saude
+            parameters:
+              - --data-dir
+              - ${workspace.file_path}/data/ref/sp_saude
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix
+              - ${var.schema_prefix}
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl

@@ -16,8 +16,8 @@
 |--------|----------------------|-------------|
 | bronze | Volume `raw` com `.osm.pbf`, `.geojson` | Arquivos imutáveis, com data de captura |
 | silver | `osm_nodes`, `osm_ways`, `osm_relations` | Esquemas em `open_bricks_map.osm.schema`; geometria em WKB |
-| gold | `poi` (pontos de interesse por categoria), `roads`, `areas`, agregações H3 | Tipo `GEOMETRY`, comentários de coluna para o Genie |
-| ref | `regioes_saude`, limites administrativos | Camadas oficiais carregadas de GeoJSON |
+| gold | `municipios_saude` (RS + RRAS + DRS por junção espacial), `poi`, `roads`, `areas`, agregações H3 | Tipo `GEOMETRY`, comentários de coluna para o Genie |
+| ref | `municipios`, `regioes_saude`, `rras`, `drs` | Camadas da SES-SP carregadas de GeoJSON (`data/ref/sp_saude`) |
 
 ## Integração com Databricks
 
@@ -35,6 +35,8 @@ src/open_bricks_map/
 ├── catalog.py    # SQL de setup do Unity Catalog (schemas, tags, grants)
 ├── spark.py      # SparkSession no Databricks ou local com Sedona
 ├── cli.py        # entry points (jobs do Asset Bundle)
+├── ref/
+│   └── sp_saude.py # regiões de saúde de SP: validação, tabelas ref e gold
 └── osm/
     ├── schema.py # esquemas Spark de nós, vias e relações
     └── tags.py   # classificação temática e heurística de áreas

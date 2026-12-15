@@ -17,6 +17,10 @@ pip install -e ".[local,dev]"
 ruff check . && ruff format --check . && pytest
 ```
 
+O mesmo conjunto do CI roda localmente com `./scripts/ci.sh` (ou `--fast` sem Spark). Use-o antes
+de cada push, e cole a saída no PR quando o GitHub Actions estiver indisponível. Para rodar
+automaticamente: `pip install pre-commit && pre-commit install --hook-type pre-push`.
+
 Testes que sobem Spark local têm o marcador `spark` (`pytest -m spark` ou `pytest -m "not spark"`).
 
 ## Regras / Guidelines
