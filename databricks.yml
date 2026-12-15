@@ -1,0 +1,39 @@
+# Databricks Asset Bundle for OPEN BRICKS MAP.
+# Deploy:  databricks bundle deploy -t dev
+# Run:     databricks bundle run obm_setup_catalog -t dev
+bundle:
+  name: open_bricks_map
+
+include:
+  - resources/*.yml
+
+artifacts:
+  obm_wheel:
+    type: whl
+    build: python -m pip wheel --no-deps -w dist .
+    path: .
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the OPEN BRICKS MAP schemas.
+    default: open_bricks_map
+  schema_prefix:
+    description: Optional prefix for schemas (e.g. "dev_" for personal sandboxes).
+    default: ""
+  reader_groups:
+    description: Comma-separated account groups with read access to gold/ref.
+    default: ""
+  writer_groups:
+    description: Comma-separated account groups with write access to all layers.
+    default: ""
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema_prefix: dev_
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}

@@ -1,1 +1,105 @@
-# open-bricks-map
+# OPEN BRICKS MAP
+
+**GIS open source sobre o Databricks Lakehouse.** Transforma dados geográficos em inteligência
+estratégica para governos, empresas e instituições de ensino, usando OpenStreetMap, Apache Sedona,
+Delta Lake e Unity Catalog, sem licenças proprietárias de GIS.
+
+> 🇬🇧 English summary below.
+
+> **Status:** pré-alfa (v0.1.0.dev0). A fundação do projeto está pronta; a ingestão OSM vem a seguir.
+
+## Por que existe
+
+Plataformas como ArcGIS são poderosas mas caras, e a comunidade Databricks trabalha com Apache e
+open source. O Databricks já oferece Spatial SQL nativo (tipos `GEOMETRY`/`GEOGRAPHY` e funções
+`ST_`) e mapas nos dashboards AI/BI. O OPEN BRICKS MAP é a camada aberta que faltava:
+
+- **Dados abertos do mundo:** OpenStreetMap (Nós, Vias e Relações) pronto para análise em Delta Lake.
+- **Governança desde o início:** catálogo, schemas, tags e permissões no Unity Catalog.
+- **Nativo Databricks:** tabelas pensadas para AI/BI Dashboards, Genie, Alerts e preparação visual de dados.
+- **Portável:** o mesmo SQL `ST_` roda fora do Databricks com Apache Sedona.
+- **Extensível:** módulos de parceiros (fontes de dados, análises, camadas) via contrato de plugin.
+
+## Arquitetura
+
+```
+ Fontes                Bronze            Silver                    Gold / Ref                 Consumo
+ ─────────             ──────            ──────                    ──────────                 ───────
+ OSM PBF        ──►    arquivos   ──►    osm_nodes          ──►    camadas temáticas   ──►    AI/BI Dashboards (mapas)
+ GeoJSON (ex.:         brutos            osm_ways                  (saúde, educação…)         Genie (perguntas em PT)
+ regiões de saúde)     (Volumes)         osm_relations             regiões de referência      Alerts
+ CSV / APIs                              (WKB → GEOMETRY)          agregações H3              Módulos de parceiros
+                       └──────────── governado pelo Unity Catalog (tags, grants, linhagem) ────────────┘
+```
+
+Detalhes em [docs/architecture.md](docs/architecture.md).
+
+## Começando
+
+### No Databricks (recomendado)
+
+Requer um workspace com Unity Catalog e a [Databricks CLI](https://docs.databricks.com/dev-tools/cli/).
+
+```bash
+git clone https://github.com/edneismendes/open-bricks-map.git
+cd open-bricks-map
+databricks bundle deploy -t dev
+databricks bundle run obm_setup_catalog -t dev
+```
+
+Isso cria o catálogo `open_bricks_map` com os schemas `dev_bronze`, `dev_silver`, `dev_gold` e `dev_ref`.
+Variáveis úteis: `--var catalog=meu_catalogo`, `--var reader_groups=analistas`,
+`--var writer_groups=engenharia_dados`.
+
+Sem permissão de `CREATE CATALOG`? Use um catálogo existente e veja o SQL antes de aplicar:
+
+```bash
+pip install -e .
+obm-setup-catalog --catalog meu_catalogo --skip-create-catalog --dry-run
+```
+
+### Localmente (Spark + Sedona)
+
+Requer Python 3.10+ e Java 17+.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[local,dev]"
+pytest
+```
+
+## Roteiro
+
+| Fase | Entrega | Status |
+|------|---------|--------|
+| 1 | Fundação: pacote Python, Unity Catalog, Asset Bundle, CI | ✅ |
+| 2 | Ingestão OSM (PBF → Delta) e camada de regiões de saúde (GeoJSON) | 🔜 |
+| 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | ⏳ |
+| 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
+
+## Contribuindo
+
+Contribuições são bem-vindas! Leia [CONTRIBUTING.md](CONTRIBUTING.md) e [GOVERNANCE.md](GOVERNANCE.md).
+
+## Licenças
+
+- Código: [Apache License 2.0](LICENSE).
+- Dados OpenStreetMap: © colaboradores do OpenStreetMap, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/).
+  Quem publicar mapas derivados deve exibir a atribuição "© OpenStreetMap contributors".
+
+Databricks, Delta Lake e Apache Sedona são marcas de seus respectivos titulares. Este é um projeto
+comunitário, sem afiliação oficial com a Databricks.
+
+---
+
+## 🇬🇧 English
+
+**OPEN BRICKS MAP** is an open source GIS platform on the Databricks Lakehouse. It brings
+OpenStreetMap (nodes, ways, relations) into Delta Lake with Apache Sedona, governs it with Unity
+Catalog, and shapes it for AI/BI Dashboards, Genie and Alerts, as an open alternative to
+proprietary GIS stacks. Partner modules can plug in new data sources, analyses and map layers.
+
+Quick start on Databricks: `databricks bundle deploy -t dev && databricks bundle run obm_setup_catalog -t dev`.
+Local development: `pip install -e ".[local,dev]" && pytest` (Python 3.10+, Java 17+).
+
+Code is Apache-2.0; OpenStreetMap data is © OpenStreetMap contributors under the ODbL.
