@@ -45,6 +45,11 @@ variables:
   osm_pbf_url:
     description: OpenStreetMap extract to ingest (Geofabrik). Sudeste covers SP, RJ, MG and ES.
     default: https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf
+  osm_start_at:
+    description: >
+      Stage where obm_ingest_osm starts: bronze (download + everything), silver or gold
+      (reuse tables from an earlier run, e.g. to retry after a failure).
+    default: bronze
   node_type_id:
     description: VM type for the OSM ingestion job cluster (Azure default).
     default: Standard_D8ds_v5

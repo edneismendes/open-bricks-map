@@ -137,7 +137,7 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
         prog="obm-ingest-osm",
         description="Ingest an OpenStreetMap .osm.pbf extract: bronze -> silver -> gold.",
     )
-    src = parser.add_mutually_exclusive_group(required=True)
+    src = parser.add_mutually_exclusive_group()
     src.add_argument("--pbf", help="Path to an .osm.pbf file (local, DBFS or /Volumes/...)")
     src.add_argument("--url", help="https URL of an .osm.pbf extract (e.g. Geofabrik)")
     parser.add_argument(
@@ -145,11 +145,19 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
     )
     _add_location_args(parser)
     parser.add_argument("--source", help="Label stored in bronze.source (default: file name)")
+    parser.add_argument(
+        "--start-at",
+        choices=["bronze", "silver", "gold"],
+        default="bronze",
+        help="Reuse tables from an earlier run and start at this stage (no download).",
+    )
     args = parser.parse_args(argv)
+    if args.start_at == "bronze" and not (args.pbf or args.url):
+        parser.error("--pbf or --url is required when --start-at is bronze")
 
     cfg = _location(args)
     pbf = args.pbf
-    if args.url:
+    if args.url and args.start_at == "bronze":
         dest = args.download_dir or cfg.volume_path("bronze", "raw", "osm")
         print(f"OPEN BRICKS MAP: baixando {args.url} -> {dest}")
         pbf = download(args.url, dest)
@@ -158,7 +166,7 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
     from open_bricks_map.spark import get_spark
 
     spark = get_spark()
-    for table in pipeline.run(spark, cfg, pbf, source=args.source):
+    for table in pipeline.run(spark, cfg, pbf, source=args.source, start_at=args.start_at):
         print(f"  criada: {table}")
     poi = spark.table(cfg.table("gold", "osm_poi")).groupBy("category").count().collect()
     print("  pontos de interesse: " + ", ".join(f"{r['category']}={r['count']}" for r in poi))

@@ -121,15 +121,23 @@ def silver_sql(cfg: ObmConfig) -> list[str]:
     ]
 
 
-def gold_poi_sql(cfg: ObmConfig, with_regions: bool = True) -> list[str]:
-    """Points of interest (tagged nodes and areas) with category and health regions."""
+def gold_poi_sql(
+    cfg: ObmConfig, with_regions: bool = True, interior_point: str = "ST_PointOnSurface"
+) -> list[str]:
+    """Points of interest (tagged nodes and areas) with category and health regions.
+
+    Areas become points with ``interior_point`` (see :mod:`open_bricks_map.spatial`).
+    """
+    if interior_point not in ("ST_PointOnSurface", "ST_Centroid"):
+        raise ValueError(f"Unsupported interior point function: {interior_point!r}")
     nodes, ways = cfg.table("silver", "osm_nodes"), cfg.table("silver", "osm_ways")
     poi = cfg.table("gold", "osm_poi")
     base = (
         f"SELECT 'node' AS osm_type, id AS osm_id, tags, geometry FROM {nodes} "
         f"WHERE size(tags) > 0 AND ({category_sql()}) IS NOT NULL "
         "UNION ALL "
-        "SELECT 'way' AS osm_type, id AS osm_id, tags, ST_PointOnSurface(geometry) AS geometry "
+        "SELECT 'way' AS osm_type, id AS osm_id, tags, "
+        f"{interior_point}(geometry) AS geometry "
         f"FROM {ways} WHERE is_area AND geometry IS NOT NULL "
         f"AND ({category_sql()}) IS NOT NULL AND ({category_sql()}) NOT IN ('building', 'landuse')"
     )
@@ -179,16 +187,37 @@ def read_pbf(spark, path: str):
     return spark.read.format("osmpbf").load(path)
 
 
-def run(spark, cfg: ObmConfig, pbf_path: str, source: str | None = None) -> list[str]:
-    """Run bronze -> silver -> gold for one PBF extract. Returns created tables."""
-    view = "_obm_osm_pbf"
-    read_pbf(spark, pbf_path).createOrReplaceTempView(view)
-    for stmt in bronze_sql(cfg, view, source or pbf_path.rsplit("/", 1)[-1]):
-        spark.sql(stmt)
-    for stmt in silver_sql(cfg):
-        spark.sql(stmt)
+STAGES = ("bronze", "silver", "gold")
+
+
+def run(
+    spark,
+    cfg: ObmConfig,
+    pbf_path: str | None,
+    source: str | None = None,
+    start_at: str = "bronze",
+) -> list[str]:
+    """Run bronze -> silver -> gold for one PBF extract. Returns created tables.
+
+    ``start_at="silver"`` or ``"gold"`` reuses the tables already built by an
+    earlier run (e.g. to retry only the last stage after a failure).
+    """
+    from open_bricks_map.spatial import interior_point_function
+
+    if start_at not in STAGES:
+        raise ValueError(f"start_at must be one of {STAGES}, got {start_at!r}")
+    if start_at == "bronze":
+        if not pbf_path:
+            raise ValueError("pbf_path is required when starting at bronze")
+        view = "_obm_osm_pbf"
+        read_pbf(spark, pbf_path).createOrReplaceTempView(view)
+        for stmt in bronze_sql(cfg, view, source or pbf_path.rsplit("/", 1)[-1]):
+            spark.sql(stmt)
+    if start_at in ("bronze", "silver"):
+        for stmt in silver_sql(cfg):
+            spark.sql(stmt)
     with_regions = spark.catalog.tableExists(cfg.table("gold", "municipios_saude"))
-    for stmt in gold_poi_sql(cfg, with_regions=with_regions):
+    for stmt in gold_poi_sql(cfg, with_regions, interior_point_function(spark)):
         spark.sql(stmt)
     return [
         cfg.table("bronze", "osm_elements"),

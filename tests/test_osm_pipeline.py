@@ -56,6 +56,11 @@ class TestPipelineOnSpark:
         pipeline.run(spark, cfg, str(PBF), source="fixture")
         return cfg
 
+    def test_rerun_only_gold(self, spark, cfg):
+        spark.sql(f"DROP TABLE {cfg.table('gold', 'osm_poi')}")
+        pipeline.run(spark, cfg, None, start_at="gold")
+        assert spark.table(cfg.table("gold", "osm_poi")).count() == 3
+
     def test_bronze_keeps_every_element(self, spark, cfg):
         df = spark.table(cfg.table("bronze", "osm_elements"))
         counts = {r.kind: r["count"] for r in df.groupBy("kind").count().collect()}
@@ -87,3 +92,32 @@ class TestPipelineOnSpark:
         assert hospital.drs_nome == "Grande São Paulo"
         assert poi[("way", 100)].category == classify({"amenity": "hospital"})
         assert ("way", 101) not in poi  # roads are lines, not points of interest
+
+
+def test_gold_poi_sql_centroid_fallback():
+    sql = " ".join(pipeline.gold_poi_sql(ObmConfig(), interior_point="ST_Centroid"))
+    assert "ST_Centroid(geometry)" in sql and "ST_PointOnSurface" not in sql
+    with pytest.raises(ValueError):
+        pipeline.gold_poi_sql(ObmConfig(), interior_point="DROP")
+
+
+def test_start_at_gold_needs_no_pbf():
+    from open_bricks_map.cli import ingest_osm_main
+
+    with pytest.raises(SystemExit):
+        ingest_osm_main(["--catalog", "c"])  # bronze without --pbf/--url
+
+
+def test_interior_point_falls_back_when_missing():
+    from open_bricks_map.spatial import interior_point_function
+
+    class NoPointOnSurface:
+        def sql(self, q):
+            if "ST_PointOnSurface" in q:
+                raise RuntimeError("UNRESOLVED_ROUTINE")
+            return self
+
+        def collect(self):
+            return []
+
+    assert interior_point_function(NoPointOnSurface()) == "ST_Centroid"

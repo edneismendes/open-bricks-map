@@ -209,8 +209,12 @@ def ref_table_sql(cfg: ObmConfig, name: str, source_view: str) -> list[str]:
     return stmts
 
 
-def gold_municipios_saude_sql(cfg: ObmConfig) -> list[str]:
-    """Municipalities enriched with DRS via spatial join (point on surface within DRS)."""
+def gold_municipios_saude_sql(
+    cfg: ObmConfig, interior_point: str = "ST_PointOnSurface"
+) -> list[str]:
+    """Municipalities enriched with DRS via spatial join (interior point within DRS)."""
+    if interior_point not in ("ST_PointOnSurface", "ST_Centroid"):
+        raise ValueError(f"Unsupported interior point function: {interior_point!r}")
     fq = cfg.table("gold", "municipios_saude")
     mun, drs = cfg.table("ref", "municipios"), cfg.table("ref", "drs")
     comment = (
@@ -222,7 +226,7 @@ def gold_municipios_saude_sql(cfg: ObmConfig) -> list[str]:
         "SELECT m.cd_mun, m.cd_mun6, m.rs_id, m.rs_nome, m.rras_id, m.rras_nome, "
         "d.drs_id, d.drs_nome, m.geometry "
         f"FROM {mun} m LEFT JOIN {drs} d "
-        "ON ST_Contains(d.geometry, ST_PointOnSurface(m.geometry))",
+        f"ON ST_Contains(d.geometry, {interior_point}(m.geometry))",
     ] + [
         f"ALTER TABLE {fq} ALTER COLUMN {col} COMMENT {_sql_str(text)}"
         for col, text in GOLD_MUNICIPIOS_COLUMNS.items()
@@ -247,7 +251,9 @@ def write_tables(spark, cfg: ObmConfig, layers: Mapping[str, list[Row]]) -> list
         for stmt in ref_table_sql(cfg, name, view):
             spark.sql(stmt)
         created.append(cfg.table("ref", name))
-    for stmt in gold_municipios_saude_sql(cfg):
+    from open_bricks_map.spatial import interior_point_function
+
+    for stmt in gold_municipios_saude_sql(cfg, interior_point_function(spark)):
         spark.sql(stmt)
     created.append(cfg.table("gold", "municipios_saude"))
     return created

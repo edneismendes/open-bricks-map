@@ -34,6 +34,8 @@ resources:
             parameters:
               - --url
               - ${var.osm_pbf_url}
+              - --start-at
+              - ${var.osm_start_at}
               - --catalog
               - ${var.catalog}
               - --schema-prefix
