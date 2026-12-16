@@ -27,6 +27,16 @@ variables:
     description: Comma-separated account groups with write access to all layers.
     default: ""
 
+  osm_pbf_url:
+    description: OpenStreetMap extract to ingest (Geofabrik). Sudeste covers SP, RJ, MG and ES.
+    default: https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf
+  node_type_id:
+    description: VM type for the OSM ingestion job cluster (Azure default).
+    default: Standard_D8ds_v5
+  sedona_version:
+    description: Apache Sedona version (jar gives the osmpbf reader).
+    default: 1.9.1
+
 targets:
   dev:
     mode: development

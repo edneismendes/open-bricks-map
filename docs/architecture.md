@@ -14,9 +14,9 @@
 
 | Camada | Tabelas (planejadas) | Observações |
 |--------|----------------------|-------------|
-| bronze | Volume `raw` com `.osm.pbf`, `.geojson` | Arquivos imutáveis, com data de captura |
-| silver | `osm_nodes`, `osm_ways`, `osm_relations` | Esquemas em `open_bricks_map.osm.schema`; geometria em WKB |
-| gold | `municipios_saude` (RS + RRAS + DRS por junção espacial), `poi`, `roads`, `areas`, agregações H3 | Tipo `GEOMETRY`, comentários de coluna para o Genie |
+| bronze | Volume `raw` (`.osm.pbf`), `osm_elements` | Leitura do PBF com o Apache Sedona (`osmpbf`), com `source` e `ingested_at` |
+| silver | `osm_nodes`, `osm_ways`, `osm_relations` | Esquemas em `open_bricks_map.osm.schema`; nós viram pontos, vias viram linhas ou polígonos (`missing_nodes` > 0 quando o recorte cortou nós) |
+| gold | `municipios_saude` (RS + RRAS + DRS por junção espacial), `osm_poi` (pontos de interesse com categoria e região de saúde); próximos: agregações H3 | Tipo `GEOMETRY`, comentários de coluna para o Genie |
 | ref | `municipios`, `regioes_saude`, `rras`, `drs` | Camadas da SES-SP carregadas de GeoJSON (`data/ref/sp_saude`) |
 
 ## Integração com Databricks
@@ -39,5 +39,11 @@ src/open_bricks_map/
 │   └── sp_saude.py # regiões de saúde de SP: validação, tabelas ref e gold
 └── osm/
     ├── schema.py # esquemas Spark de nós, vias e relações
+    ├── pipeline.py # PBF -> bronze -> silver -> gold (SQL ST_ portável)
     └── tags.py   # classificação temática e heurística de áreas
 ```
+
+## Limitações conhecidas
+
+- Geometria de relações (multipolígonos) ainda não é montada; as relações ficam com membros e papéis.
+- A leitura do PBF exige o jar do Sedona, então o job de ingestão usa cluster clássico (não serverless).

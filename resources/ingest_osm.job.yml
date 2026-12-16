@@ -1,0 +1,40 @@
+resources:
+  jobs:
+    obm_ingest_osm:
+      name: "[OPEN BRICKS MAP] Ingest OpenStreetMap"
+      description: >
+        Downloads an OSM .osm.pbf extract into the bronze 'raw' Volume, reads it with the
+        Apache Sedona osmpbf reader and builds bronze.osm_elements, silver.osm_nodes/ways/relations
+        and gold.osm_poi (linked to health regions when gold.municipios_saude exists).
+        Run obm_setup_catalog and obm_load_ref_sp_saude first.
+      tags:
+        project: open_bricks_map
+      job_clusters:
+        - job_cluster_key: osm
+          new_cluster:
+            # Spark 4.0 runtime with native Spatial SQL (ST_ functions, GEOMETRY type).
+            spark_version: 17.3.x-scala2.13
+            node_type_id: ${var.node_type_id}
+            num_workers: 2
+            data_security_mode: SINGLE_USER
+            custom_tags:
+              project: open_bricks_map
+      tasks:
+        - task_key: ingest_osm
+          job_cluster_key: osm
+          libraries:
+            - whl: ../dist/*.whl
+            - maven:
+                coordinates: org.apache.sedona:sedona-spark-shaded-4.0_2.13:${var.sedona_version}
+            - maven:
+                coordinates: org.datasyslab:geotools-wrapper:${var.sedona_version}-33.5
+          python_wheel_task:
+            package_name: open_bricks_map
+            entry_point: obm-ingest-osm
+            parameters:
+              - --url
+              - ${var.osm_pbf_url}
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix
+              - ${var.schema_prefix}

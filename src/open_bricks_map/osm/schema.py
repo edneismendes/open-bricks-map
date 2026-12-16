@@ -7,16 +7,15 @@ OSM has three element types:
 * **Relation**: an ordered list of members (nodes, ways or other relations)
   with roles, e.g. a multipolygon boundary or a bus route.
 
-Geometry is stored as WKB (``BINARY``) for portability across Spark, Sedona and
-Databricks; on Databricks it is converted to the native ``GEOMETRY`` type with
-``ST_GeomFromWKB`` in the gold layer.
+These schemas are the contract for the attribute columns. The pipeline in
+``open_bricks_map.osm.pipeline`` adds a ``geometry`` column built with portable
+``ST_`` functions (native ``GEOMETRY`` on Databricks, Apache Sedona elsewhere).
 """
 
 from __future__ import annotations
 
 from pyspark.sql.types import (
     ArrayType,
-    BinaryType,
     BooleanType,
     DoubleType,
     IntegerType,
@@ -43,7 +42,6 @@ NODE_SCHEMA = StructType(
         *_COMMON,
         StructField("lat", DoubleType()),
         StructField("lon", DoubleType()),
-        StructField("geometry_wkb", BinaryType()),
     ]
 )
 
@@ -52,7 +50,8 @@ WAY_SCHEMA = StructType(
         *_COMMON,
         StructField("node_refs", ArrayType(LongType(), containsNull=False)),
         StructField("is_closed", BooleanType()),
-        StructField("geometry_wkb", BinaryType()),
+        StructField("is_area", BooleanType()),
+        StructField("missing_nodes", IntegerType()),
     ]
 )
 
@@ -68,7 +67,6 @@ RELATION_SCHEMA = StructType(
     [
         *_COMMON,
         StructField("members", ArrayType(MEMBER_SCHEMA, containsNull=False)),
-        StructField("geometry_wkb", BinaryType()),
     ]
 )
 

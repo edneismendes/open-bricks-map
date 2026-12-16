@@ -47,3 +47,17 @@ def test_apply_runs_every_statement():
 def test_cli_dry_run(capsys):
     assert setup_catalog_main(["--catalog", "demo", "--dry-run"]) == 0
     assert "CREATE SCHEMA IF NOT EXISTS demo.silver" in capsys.readouterr().out
+
+
+def test_setup_creates_raw_volume():
+    sql = "\n".join(setup_statements(ObmConfig()))
+    assert "CREATE VOLUME IF NOT EXISTS open_bricks_map.bronze.raw" in sql
+
+
+def test_download_rejects_non_https(tmp_path):
+    import pytest
+
+    from open_bricks_map.cli import download
+
+    with pytest.raises(ValueError):
+        download("http://example.com/x.osm.pbf", str(tmp_path))

@@ -78,5 +78,59 @@ def load_ref_sp_saude_main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def download(url: str, dest_dir: str) -> str:
+    """Stream ``url`` into ``dest_dir`` (e.g. a Unity Catalog Volume). Returns the path."""
+    import shutil
+    import urllib.request
+    from pathlib import Path
+    from urllib.parse import urlparse
+
+    if urlparse(url).scheme != "https":
+        raise ValueError(f"Only https URLs are accepted: {url!r}")
+    dest = Path(dest_dir)
+    dest.mkdir(parents=True, exist_ok=True)
+    target = dest / Path(urlparse(url).path).name
+    tmp = target.with_suffix(target.suffix + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "open-bricks-map"})
+    with urllib.request.urlopen(req, timeout=60) as resp, tmp.open("wb") as fh:
+        shutil.copyfileobj(resp, fh, length=8 * 1024 * 1024)
+    tmp.replace(target)
+    return str(target)
+
+
+def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="obm-ingest-osm",
+        description="Ingest an OpenStreetMap .osm.pbf extract: bronze -> silver -> gold.",
+    )
+    src = parser.add_mutually_exclusive_group(required=True)
+    src.add_argument("--pbf", help="Path to an .osm.pbf file (local, DBFS or /Volumes/...)")
+    src.add_argument("--url", help="https URL of an .osm.pbf extract (e.g. Geofabrik)")
+    parser.add_argument(
+        "--download-dir", help="Where to save --url (default: the bronze 'raw' Volume)/osm"
+    )
+    parser.add_argument("--catalog", default=ObmConfig.catalog)
+    parser.add_argument("--schema-prefix", default="")
+    parser.add_argument("--source", help="Label stored in bronze.source (default: file name)")
+    args = parser.parse_args(argv)
+
+    cfg = ObmConfig(catalog=args.catalog, schema_prefix=args.schema_prefix)
+    pbf = args.pbf
+    if args.url:
+        dest = args.download_dir or f"/Volumes/{cfg.catalog}/{cfg.schema('bronze')}/raw/osm"
+        print(f"OPEN BRICKS MAP: baixando {args.url} -> {dest}")
+        pbf = download(args.url, dest)
+
+    from open_bricks_map.osm import pipeline
+    from open_bricks_map.spark import get_spark
+
+    spark = get_spark()
+    for table in pipeline.run(spark, cfg, pbf, source=args.source):
+        print(f"  criada: {table}")
+    poi = spark.table(cfg.table("gold", "osm_poi")).groupBy("category").count().collect()
+    print("  pontos de interesse: " + ", ".join(f"{r['category']}={r['count']}" for r in poi))
+    return 0
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(setup_catalog_main())

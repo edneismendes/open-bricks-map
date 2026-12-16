@@ -54,6 +54,12 @@ def setup_statements(cfg: ObmConfig, create_catalog: bool = True) -> list[str]:
         )
         stmts.append(f"ALTER SCHEMA {schema} SET TAGS ({_tags({'medallion_layer': layer})})")
 
+    raw = f"{cfg.catalog}.{cfg.schema('bronze')}.raw"
+    stmts.append(
+        f"CREATE VOLUME IF NOT EXISTS {raw} "
+        f"COMMENT {_sql_str('Arquivos brutos baixados (ex.: extratos OSM .osm.pbf).')}"
+    )
+
     stmts.extend(grant_statements(cfg))
     return stmts
 

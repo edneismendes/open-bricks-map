@@ -1,0 +1,89 @@
+import os
+from pathlib import Path
+
+import pytest
+
+from open_bricks_map.config import ObmConfig
+from open_bricks_map.osm import classify, pipeline
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "ref" / "sp_saude"
+PBF = Path(__file__).resolve().parent / "fixtures" / "sao_paulo_mini.osm.pbf"
+
+
+def test_category_sql_covers_every_rule():
+    sql = pipeline.category_sql()
+    assert sql.count("WHEN") == len(pipeline.CATEGORY_RULES)
+    assert "tags['amenity'] IN ('clinic', 'dentist', 'doctors', 'hospital', 'pharmacy')" in sql
+
+
+def test_gold_poi_sql_joins_regions_only_when_asked():
+    cfg = ObmConfig(catalog="c")
+    with_regions = " ".join(pipeline.gold_poi_sql(cfg, with_regions=True))
+    assert "ST_Contains(m.geometry, p.geometry)" in with_regions
+    assert "ALTER COLUMN rs_nome COMMENT" in with_regions
+    without = " ".join(pipeline.gold_poi_sql(cfg, with_regions=False))
+    assert "municipios_saude" not in without
+
+
+@pytest.mark.spark
+@pytest.mark.sedona
+@pytest.mark.skipif(
+    "sedona" not in os.environ.get("OBM_SPARK_PACKAGES", ""),
+    reason="needs OBM_SPARK_PACKAGES with Delta + Sedona",
+)
+class TestPipelineOnSpark:
+    @pytest.fixture(scope="class")
+    def spark(self, tmp_path_factory):
+        from pyspark.sql import SparkSession
+
+        from open_bricks_map.spark import get_spark
+
+        active = SparkSession.getActiveSession()
+        if active is not None and "sedona" not in active.conf.get("spark.jars.packages", ""):
+            active.stop()
+        os.environ.setdefault("OBM_SPARK_MASTER", "local[2]")
+        os.environ.setdefault("OBM_SPARK_WAREHOUSE", str(tmp_path_factory.mktemp("warehouse")))
+        return get_spark(app_name="obm-osm-tests")
+
+    @pytest.fixture(scope="class")
+    def cfg(self, spark):
+        from open_bricks_map.ref import sp_saude
+
+        cfg = ObmConfig(catalog="spark_catalog", schema_prefix="osmtest_")
+        for layer in ("bronze", "silver", "gold", "ref"):
+            spark.sql(f"CREATE DATABASE IF NOT EXISTS {cfg.schema(layer)}")
+        sp_saude.write_tables(spark, cfg, sp_saude.load_layers(DATA))
+        pipeline.run(spark, cfg, str(PBF), source="fixture")
+        return cfg
+
+    def test_bronze_keeps_every_element(self, spark, cfg):
+        df = spark.table(cfg.table("bronze", "osm_elements"))
+        counts = {r.kind: r["count"] for r in df.groupBy("kind").count().collect()}
+        assert counts == {"node": 8, "way": 2, "relation": 1}
+
+    def test_ways_get_line_and_polygon(self, spark, cfg):
+        rows = {
+            r.id: r
+            for r in spark.sql(
+                "SELECT id, is_closed, is_area, missing_nodes, ST_AsText(geometry) AS wkt "
+                f"FROM {cfg.table('silver', 'osm_ways')}"
+            ).collect()
+        }
+        assert rows[100].is_area and rows[100].wkt.startswith("POLYGON")
+        assert not rows[101].is_area and rows[101].wkt.startswith("LINESTRING")
+        assert rows[101].missing_nodes == 0
+
+    def test_relation_members(self, spark, cfg):
+        rel = spark.table(cfg.table("silver", "osm_relations")).first()
+        assert rel.members[0].asDict() == {"type": "way", "ref": 100, "role": "outer"}
+
+    def test_poi_has_category_and_health_region(self, spark, cfg):
+        poi = {
+            (r.osm_type, r.osm_id): r for r in spark.table(cfg.table("gold", "osm_poi")).collect()
+        }
+        hospital = poi[("node", 1)]
+        assert hospital.category == "health" and hospital.subtype == "hospital"
+        assert hospital.cd_mun == "3550308"
+        assert hospital.drs_nome == "Grande São Paulo"
+        assert poi[("way", 100)].category == classify({"amenity": "hospital"})
+        assert ("way", 101) not in poi  # roads are lines, not points of interest

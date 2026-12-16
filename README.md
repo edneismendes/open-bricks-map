@@ -6,7 +6,7 @@ Delta Lake e Unity Catalog, sem licenças proprietárias de GIS.
 
 > 🇬🇧 English summary below.
 
-> **Status:** pré-alfa (v0.1.0.dev0). Fundação pronta e regiões de saúde de SP carregáveis; a ingestão OSM vem a seguir.
+> **Status:** pré-alfa (v0.1.0.dev0). Fundação, regiões de saúde de SP e ingestão do OpenStreetMap prontas; análises e dashboards vêm a seguir.
 
 ## Por que existe
 
@@ -46,11 +46,18 @@ cd open-bricks-map
 databricks bundle deploy -t dev
 databricks bundle run obm_setup_catalog -t dev
 databricks bundle run obm_load_ref_sp_saude -t dev   # regiões de saúde de SP
+databricks bundle run obm_ingest_osm -t dev          # OpenStreetMap (Sudeste, Geofabrik)
 ```
 
 O segundo job carrega as camadas da SES-SP (645 municípios, 63 Regiões de Saúde, 19 RRAS e 17 DRS)
 em `ref` e cria `gold.municipios_saude`, onde o DRS de cada município vem de uma junção espacial.
 Requer as funções `ST_` nativas (Databricks Runtime 17.1+ ou serverless).
+
+O terceiro baixa o extrato OSM do Sudeste para o Volume `bronze.raw`, lê o PBF com o Apache Sedona e
+monta `silver.osm_nodes`, `silver.osm_ways` (linhas e polígonos), `silver.osm_relations` e
+`gold.osm_poi`: hospitais, clínicas, farmácias, escolas, estações etc., cada um com município,
+Região de Saúde, RRAS e DRS. Ele usa um cluster de job (Databricks Runtime 17.3) com o jar do
+Sedona; troque o extrato com `--var osm_pbf_url=...` e a VM com `--var node_type_id=...`.
 
 O primeiro cria o catálogo `open_bricks_map` com os schemas `dev_bronze`, `dev_silver`, `dev_gold` e `dev_ref`.
 Variáveis úteis: `--var catalog=meu_catalogo`, `--var reader_groups=analistas`,
@@ -80,8 +87,8 @@ pip install -e ".[local,dev]"
 |------|---------|--------|
 | 1 | Fundação: pacote Python, Unity Catalog, Asset Bundle, CI | ✅ |
 | 2a | Camada de referência: regiões de saúde de SP (municípios, RS, RRAS, DRS) | ✅ |
-| 2b | Ingestão OSM (PBF → Delta: nós, vias, relações) | 🔜 |
-| 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | ⏳ |
+| 2b | Ingestão OSM (PBF → Delta: nós, vias, relações, pontos de interesse por região de saúde) | ✅ |
+| 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | 🔜 |
 | 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
 
 ## Contribuindo
