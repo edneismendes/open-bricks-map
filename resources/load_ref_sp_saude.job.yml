@@ -21,6 +21,8 @@ resources:
               - ${var.catalog}
               - --schema-prefix
               - ${var.schema_prefix}
+              - --layer-catalogs
+              - ${var.layer_catalogs}
       environments:
         - environment_key: default
           spec:

@@ -16,6 +16,10 @@ resources:
               - ${var.catalog}
               - --schema-prefix
               - ${var.schema_prefix}
+              - --layer-catalogs
+              - ${var.layer_catalogs}
+              - --create-catalog
+              - ${var.create_catalog}
               - --reader-groups
               - ${var.reader_groups}
               - --writer-groups

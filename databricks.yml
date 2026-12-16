@@ -20,6 +20,15 @@ variables:
   schema_prefix:
     description: Optional prefix for schemas (e.g. "dev_" for personal sandboxes).
     default: ""
+  layer_catalogs:
+    description: >
+      Optional catalog per layer, to live inside an existing lakehouse, e.g.
+      "bronze=acme_raw,silver=acme_staging,gold=acme_curated,ref=acme_curated".
+      Layers not listed use `catalog`.
+    default: ""
+  create_catalog:
+    description: '"false" to use existing catalogs (no CREATE CATALOG, no catalog tags).'
+    default: "true"
   reader_groups:
     description: Comma-separated account groups with read access to gold/ref.
     default: ""

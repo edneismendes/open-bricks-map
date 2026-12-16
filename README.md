@@ -63,6 +63,22 @@ O primeiro cria o catálogo `open_bricks_map` com os schemas `dev_bronze`, `dev_
 Variáveis úteis: `--var catalog=meu_catalogo`, `--var reader_groups=analistas`,
 `--var writer_groups=engenharia_dados`.
 
+### Dentro de um lakehouse corporativo (catálogos existentes)
+
+Se sua organização já tem catálogos por camada (ex.: `empresa_raw`, `empresa_staging`,
+`empresa_curated`), mapeie cada camada para um deles e não crie catálogos. As variáveis entram
+no `deploy`:
+
+```bash
+databricks bundle deploy -t dev \
+  --var="create_catalog=false" \
+  --var="layer_catalogs=bronze=empresa_raw,silver=empresa_staging,gold=empresa_curated,ref=empresa_curated"
+```
+
+Os schemas ficam como `empresa_raw.dev_bronze`, `empresa_staging.dev_silver`,
+`empresa_curated.dev_gold` e `empresa_curated.dev_ref` (no alvo `prod`, sem o prefixo `dev_`).
+Nomes que começam com dígito são aceitos (o SQL gerado usa crases).
+
 Sem permissão de `CREATE CATALOG`? Use um catálogo existente e veja o SQL antes de aplicar:
 
 ```bash

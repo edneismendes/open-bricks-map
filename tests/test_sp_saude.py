@@ -51,7 +51,7 @@ def test_detects_inconsistent_files(tmp_path):
 def test_sql_uses_portable_st_functions():
     cfg = ObmConfig(catalog="saude")
     sql = " ".join(sp_saude.ref_table_sql(cfg, "municipios", "v"))
-    assert "CREATE OR REPLACE TABLE saude.ref.municipios USING DELTA" in sql
+    assert "CREATE OR REPLACE TABLE `saude`.`ref`.`municipios` USING DELTA" in sql
     assert "ST_GeomFromGeoJSON(geometry_geojson)" in sql
     gold = " ".join(sp_saude.gold_municipios_saude_sql(cfg))
     assert "ST_Contains(d.geometry, ST_PointOnSurface(m.geometry))" in gold

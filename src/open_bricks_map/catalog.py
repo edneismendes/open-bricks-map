@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Protocol
 
-from open_bricks_map.config import LAYERS, ObmConfig
+from open_bricks_map.config import LAYERS, ObmConfig, quote
 
 LAYER_COMMENTS: dict[str, str] = {
     "bronze": "OPEN BRICKS MAP - raw ingested files (OSM PBF, GeoJSON, CSV).",
@@ -37,29 +37,30 @@ def setup_statements(cfg: ObmConfig, create_catalog: bool = True) -> list[str]:
     """SQL statements that create and govern the OPEN BRICKS MAP lakehouse.
 
     Statements are idempotent (``IF NOT EXISTS``) so the setup job can run on
-    every deploy.
+    every deploy. With ``create_catalog=False`` existing catalogs are used as they
+    are: no ``CREATE CATALOG`` and no catalog-level tags (only schemas are touched).
     """
     stmts: list[str] = []
     if create_catalog:
-        stmts.append(
-            f"CREATE CATALOG IF NOT EXISTS {cfg.catalog} "
-            f"COMMENT {_sql_str('OPEN BRICKS MAP - open source GIS on Databricks')}"
-        )
-    stmts.append(f"ALTER CATALOG {cfg.catalog} SET TAGS ({_tags(PROJECT_TAGS)})")
+        for catalog in cfg.catalogs():
+            stmts.append(
+                f"CREATE CATALOG IF NOT EXISTS {quote(catalog)} "
+                f"COMMENT {_sql_str('OPEN BRICKS MAP - open source GIS on Databricks')}"
+            )
+            stmts.append(f"ALTER CATALOG {quote(catalog)} SET TAGS ({_tags(PROJECT_TAGS)})")
 
     for layer in LAYERS:
-        schema = f"{cfg.catalog}.{cfg.schema(layer)}"
+        schema = cfg.full_schema(layer)
         stmts.append(
             f"CREATE SCHEMA IF NOT EXISTS {schema} COMMENT {_sql_str(LAYER_COMMENTS[layer])}"
         )
-        stmts.append(f"ALTER SCHEMA {schema} SET TAGS ({_tags({'medallion_layer': layer})})")
+        tags = {**PROJECT_TAGS, "medallion_layer": layer}
+        stmts.append(f"ALTER SCHEMA {schema} SET TAGS ({_tags(tags)})")
 
-    raw = f"{cfg.catalog}.{cfg.schema('bronze')}.raw"
     stmts.append(
-        f"CREATE VOLUME IF NOT EXISTS {raw} "
+        f"CREATE VOLUME IF NOT EXISTS {cfg.full_schema('bronze')}.{quote('raw')} "
         f"COMMENT {_sql_str('Arquivos brutos baixados (ex.: extratos OSM .osm.pbf).')}"
     )
-
     stmts.extend(grant_statements(cfg))
     return stmts
 
@@ -67,18 +68,21 @@ def setup_statements(cfg: ObmConfig, create_catalog: bool = True) -> list[str]:
 def grant_statements(cfg: ObmConfig) -> list[str]:
     """Least-privilege grants: readers see gold/ref, writers manage all layers."""
     stmts: list[str] = []
+    read_layers = ("gold", "ref")
     for group in cfg.reader_groups:
-        stmts.append(f"GRANT USE CATALOG ON CATALOG {cfg.catalog} TO `{group}`")
-        for layer in ("gold", "ref"):
-            schema = f"{cfg.catalog}.{cfg.schema(layer)}"
-            stmts.append(f"GRANT USE SCHEMA, SELECT ON SCHEMA {schema} TO `{group}`")
+        for catalog in dict.fromkeys(cfg.catalog_for(layer) for layer in read_layers):
+            stmts.append(f"GRANT USE CATALOG ON CATALOG {quote(catalog)} TO `{group}`")
+        for layer in read_layers:
+            stmts.append(
+                f"GRANT USE SCHEMA, SELECT ON SCHEMA {cfg.full_schema(layer)} TO `{group}`"
+            )
     for group in cfg.writer_groups:
-        stmts.append(f"GRANT USE CATALOG ON CATALOG {cfg.catalog} TO `{group}`")
+        for catalog in cfg.catalogs():
+            stmts.append(f"GRANT USE CATALOG ON CATALOG {quote(catalog)} TO `{group}`")
         for layer in LAYERS:
-            schema = f"{cfg.catalog}.{cfg.schema(layer)}"
             stmts.append(
                 "GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE, CREATE VOLUME "
-                f"ON SCHEMA {schema} TO `{group}`"
+                f"ON SCHEMA {cfg.full_schema(layer)} TO `{group}`"
             )
     return stmts
 

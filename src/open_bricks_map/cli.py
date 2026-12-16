@@ -7,11 +7,30 @@ import sys
 from collections.abc import Sequence
 
 from open_bricks_map.catalog import apply, setup_statements
-from open_bricks_map.config import ObmConfig
+from open_bricks_map.config import ObmConfig, parse_layer_catalogs
 
 
 def _split(value: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in value.split(",") if v.strip())
+
+
+def _add_location_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--catalog", default=ObmConfig.catalog)
+    parser.add_argument("--schema-prefix", default="")
+    parser.add_argument(
+        "--layer-catalogs",
+        default="",
+        help="Catalog per layer, e.g. bronze=x_raw,silver=x_staging,gold=x_curated,ref=x_curated",
+    )
+
+
+def _location(args: argparse.Namespace, **extra) -> ObmConfig:
+    return ObmConfig(
+        catalog=args.catalog,
+        schema_prefix=args.schema_prefix,
+        layer_catalogs=parse_layer_catalogs(args.layer_catalogs),
+        **extra,
+    )
 
 
 def setup_catalog_main(argv: Sequence[str] | None = None) -> int:
@@ -19,25 +38,30 @@ def setup_catalog_main(argv: Sequence[str] | None = None) -> int:
         prog="obm-setup-catalog",
         description="Create the OPEN BRICKS MAP catalog, schemas, tags and grants.",
     )
-    parser.add_argument("--catalog", default=ObmConfig.catalog)
-    parser.add_argument("--schema-prefix", default="")
+    _add_location_args(parser)
     parser.add_argument("--reader-groups", default="", help="Comma-separated groups")
     parser.add_argument("--writer-groups", default="", help="Comma-separated groups")
     parser.add_argument(
         "--skip-create-catalog",
         action="store_true",
-        help="Use an existing catalog (when you lack CREATE CATALOG privilege).",
+        help="Use existing catalogs (when you lack CREATE CATALOG privilege).",
+    )
+    parser.add_argument(
+        "--create-catalog",
+        choices=["true", "false"],
+        default="true",
+        help="Same as --skip-create-catalog when false (handy in bundle variables).",
     )
     parser.add_argument("--dry-run", action="store_true", help="Only print the SQL.")
     args = parser.parse_args(argv)
 
-    cfg = ObmConfig(
-        catalog=args.catalog,
-        schema_prefix=args.schema_prefix,
+    cfg = _location(
+        args,
         reader_groups=_split(args.reader_groups),
         writer_groups=_split(args.writer_groups),
     )
-    stmts = setup_statements(cfg, create_catalog=not args.skip_create_catalog)
+    create = not args.skip_create_catalog and args.create_catalog == "true"
+    stmts = setup_statements(cfg, create_catalog=create)
     if args.dry_run:
         print(";\n".join(stmts) + ";")
         return 0
@@ -45,7 +69,7 @@ def setup_catalog_main(argv: Sequence[str] | None = None) -> int:
     from open_bricks_map.spark import get_spark
 
     n = apply(get_spark(with_sedona=False), stmts)
-    print(f"OPEN BRICKS MAP: {n} statements applied to catalog {cfg.catalog}.")
+    print(f"OPEN BRICKS MAP: {n} statements applied to {', '.join(cfg.catalogs())}.")
     return 0
 
 
@@ -55,8 +79,7 @@ def load_ref_sp_saude_main(argv: Sequence[str] | None = None) -> int:
         description="Load SES-SP health regions (municípios, RS, RRAS, DRS) into the ref layer.",
     )
     parser.add_argument("--data-dir", required=True, help="Folder with the SES-SP GeoJSON files")
-    parser.add_argument("--catalog", default=ObmConfig.catalog)
-    parser.add_argument("--schema-prefix", default="")
+    _add_location_args(parser)
     parser.add_argument(
         "--check-only", action="store_true", help="Validate the files without Spark."
     )
@@ -72,7 +95,7 @@ def load_ref_sp_saude_main(argv: Sequence[str] | None = None) -> int:
 
     from open_bricks_map.spark import get_spark
 
-    cfg = ObmConfig(catalog=args.catalog, schema_prefix=args.schema_prefix)
+    cfg = _location(args)
     for table in sp_saude.write_tables(get_spark(), cfg, layers):
         print(f"  criada: {table}")
     return 0
@@ -109,15 +132,14 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--download-dir", help="Where to save --url (default: the bronze 'raw' Volume)/osm"
     )
-    parser.add_argument("--catalog", default=ObmConfig.catalog)
-    parser.add_argument("--schema-prefix", default="")
+    _add_location_args(parser)
     parser.add_argument("--source", help="Label stored in bronze.source (default: file name)")
     args = parser.parse_args(argv)
 
-    cfg = ObmConfig(catalog=args.catalog, schema_prefix=args.schema_prefix)
+    cfg = _location(args)
     pbf = args.pbf
     if args.url:
-        dest = args.download_dir or f"/Volumes/{cfg.catalog}/{cfg.schema('bronze')}/raw/osm"
+        dest = args.download_dir or cfg.volume_path("bronze", "raw", "osm")
         print(f"OPEN BRICKS MAP: baixando {args.url} -> {dest}")
         pbf = download(args.url, dest)
 
