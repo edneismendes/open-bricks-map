@@ -1,0 +1,11 @@
+# Optional: `pip install pre-commit && pre-commit install --hook-type pre-push`
+# runs the local CI before every push (useful when GitHub Actions is unavailable).
+repos:
+  - repo: local
+    hooks:
+      - id: local-ci
+        name: local CI (ruff + pytest + wheel)
+        entry: ./scripts/ci.sh --fast
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

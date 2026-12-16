@@ -1,0 +1,38 @@
+resources:
+  jobs:
+    obm_setup_catalog:
+      name: "[OPEN BRICKS MAP] Setup Unity Catalog"
+      description: Creates the catalog, medallion schemas (bronze/silver/gold/ref), tags and grants.
+      tags:
+        project: open_bricks_map
+      tasks:
+        - task_key: setup_catalog
+          environment_key: default
+          python_wheel_task:
+            package_name: open_bricks_map
+            entry_point: obm-setup-catalog
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix
+              - ${var.schema_prefix}
+              - --bronze-catalog
+              - ${var.catalog_bronze}
+              - --silver-catalog
+              - ${var.catalog_silver}
+              - --gold-catalog
+              - ${var.catalog_gold}
+              - --ref-catalog
+              - ${var.catalog_ref}
+              - --create-catalog
+              - ${var.create_catalog}
+              - --reader-groups
+              - ${var.reader_groups}
+              - --writer-groups
+              - ${var.writer_groups}
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl

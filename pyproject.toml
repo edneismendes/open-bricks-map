@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-bricks-map"
+version = "0.1.0.dev0"
+description = "Open source GIS on the Databricks Lakehouse: OpenStreetMap + Apache Sedona + Delta Lake + Unity Catalog."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "OPEN BRICKS MAP contributors" }]
+keywords = ["gis", "geospatial", "openstreetmap", "osm", "databricks", "apache-sedona", "delta-lake", "unity-catalog"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: GIS",
+]
+# PySpark is NOT a hard dependency: Databricks Runtime already ships it.
+dependencies = []
+
+[project.optional-dependencies]
+# Local development / CI outside Databricks.
+local = [
+  "pyspark>=3.5",
+  "apache-sedona>=1.7",
+  "shapely>=2.0",
+  "pandas>=2.0",
+  "pyarrow>=15",
+]
+dev = [
+  "pytest>=8",
+  "osmium>=4.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+obm-setup-catalog = "open_bricks_map.cli:setup_catalog_main"
+obm-load-ref-sp-saude = "open_bricks_map.cli:load_ref_sp_saude_main"
+obm-ingest-osm = "open_bricks_map.cli:ingest_osm_main"
+
+[project.urls]
+Homepage = "https://github.com/edneismendes/open-bricks-map"
+Issues = "https://github.com/edneismendes/open-bricks-map/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/open_bricks_map"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "spark: tests that start a local Spark session (slower; need Java 17+)",
+  "sedona: tests that need Delta + Sedona jars (set OBM_SPARK_PACKAGES)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
