@@ -20,11 +20,17 @@ variables:
   schema_prefix:
     description: Optional prefix for schemas (e.g. "dev_" for personal sandboxes).
     default: ""
-  layer_catalogs:
-    description: >
-      Optional catalog per layer, to live inside an existing lakehouse, e.g.
-      "bronze=acme_raw,silver=acme_staging,gold=acme_curated,ref=acme_curated".
-      Layers not listed use `catalog`.
+  catalog_bronze:
+    description: Existing catalog for the bronze layer (empty = `catalog`).
+    default: ""
+  catalog_silver:
+    description: Existing catalog for the silver layer (empty = `catalog`).
+    default: ""
+  catalog_gold:
+    description: Existing catalog for the gold layer (empty = `catalog`).
+    default: ""
+  catalog_ref:
+    description: Existing catalog for the ref layer (empty = `catalog`).
     default: ""
   create_catalog:
     description: '"false" to use existing catalogs (no CREATE CATALOG, no catalog tags).'

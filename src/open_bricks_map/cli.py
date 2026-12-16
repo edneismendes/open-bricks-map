@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 
 from open_bricks_map.catalog import apply, setup_statements
-from open_bricks_map.config import ObmConfig, parse_layer_catalogs
+from open_bricks_map.config import LAYERS, ObmConfig, parse_layer_catalogs
 
 
 def _split(value: str) -> tuple[str, ...]:
@@ -22,13 +22,24 @@ def _add_location_args(parser: argparse.ArgumentParser) -> None:
         default="",
         help="Catalog per layer, e.g. bronze=x_raw,silver=x_staging,gold=x_curated,ref=x_curated",
     )
+    for layer in LAYERS:
+        parser.add_argument(
+            f"--{layer}-catalog",
+            default="",
+            help=f"Catalog for the {layer} layer (overrides --layer-catalogs; empty = --catalog)",
+        )
 
 
 def _location(args: argparse.Namespace, **extra) -> ObmConfig:
+    layer_catalogs = parse_layer_catalogs(args.layer_catalogs)
+    for layer in LAYERS:
+        value = getattr(args, f"{layer}_catalog").strip()
+        if value:
+            layer_catalogs[layer] = value
     return ObmConfig(
         catalog=args.catalog,
         schema_prefix=args.schema_prefix,
-        layer_catalogs=parse_layer_catalogs(args.layer_catalogs),
+        layer_catalogs=layer_catalogs,
         **extra,
     )
 

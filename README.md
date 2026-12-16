@@ -72,7 +72,8 @@ no `deploy`:
 ```bash
 databricks bundle deploy -t dev \
   --var="create_catalog=false" \
-  --var="layer_catalogs=bronze=empresa_raw,silver=empresa_staging,gold=empresa_curated,ref=empresa_curated"
+  --var="catalog_bronze=empresa_raw" --var="catalog_silver=empresa_staging" \
+  --var="catalog_gold=empresa_curated" --var="catalog_ref=empresa_curated"
 ```
 
 Os schemas ficam como `empresa_raw.dev_bronze`, `empresa_staging.dev_silver`,

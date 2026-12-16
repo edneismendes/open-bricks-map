@@ -38,5 +38,11 @@ resources:
               - ${var.catalog}
               - --schema-prefix
               - ${var.schema_prefix}
-              - --layer-catalogs
-              - ${var.layer_catalogs}
+              - --bronze-catalog
+              - ${var.catalog_bronze}
+              - --silver-catalog
+              - ${var.catalog_silver}
+              - --gold-catalog
+              - ${var.catalog_gold}
+              - --ref-catalog
+              - ${var.catalog_ref}

@@ -80,3 +80,11 @@ def test_existing_catalogs_are_not_created_or_tagged(capsys):
     assert "CREATE SCHEMA IF NOT EXISTS `3640918_ses_raw`.`obm_bronze`" in out
     assert "CREATE SCHEMA IF NOT EXISTS `3640918_ses_curated`.`obm_ref`" in out
     assert "CREATE VOLUME IF NOT EXISTS `3640918_ses_raw`.`obm_bronze`.`raw`" in out
+
+
+def test_per_layer_catalog_flags(capsys):
+    argv = ["--bronze-catalog", "x_raw", "--silver-catalog", "", "--create-catalog", "false"]
+    assert setup_catalog_main([*argv, "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "`x_raw`.`bronze`" in out
+    assert "`open_bricks_map`.`silver`" in out
