@@ -1,0 +1,31 @@
+# AI/BI resources: dashboard and alert. Need Databricks CLI >= 0.279 and a SQL warehouse:
+#   --var="warehouse_id=<id>"   (find it with: databricks warehouses list)
+# The dashboard reads tables from ${var.catalog_gold}.${var.schema_prefix}gold, so set
+# catalog_gold even when every layer lives in the same catalog.
+resources:
+  dashboards:
+    obm_saude_sp:
+      display_name: "[OPEN BRICKS MAP] Oferta de serviços de saúde - SP"
+      file_path: ../dashboards/saude_sp.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog_gold}
+      dataset_schema: ${var.schema_prefix}gold
+
+  alerts:
+    obm_osm_desatualizado:
+      display_name: "[OPEN BRICKS MAP] Dados do OpenStreetMap desatualizados"
+      custom_summary: "A última ingestão do OpenStreetMap tem mais de 35 dias."
+      query_text: >
+        SELECT datediff(current_timestamp(), ultima_ingestao) AS dias_desde_ingestao
+        FROM `${var.catalog_gold}`.`${var.schema_prefix}gold`.status_ingestao
+      warehouse_id: ${var.warehouse_id}
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: dias_desde_ingestao
+        threshold:
+          value:
+            double_value: 35
+      schedule:
+        quartz_cron_schedule: "0 0 8 * * ?"
+        timezone_id: America/Sao_Paulo

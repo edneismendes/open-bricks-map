@@ -1,0 +1,399 @@
+{
+  "datasets": [
+    {
+      "name": "ds_resumo",
+      "displayName": "Resumo",
+      "queryLines": [
+        "SELECT count(*) AS estabelecimentos, ",
+        "  count_if(tipo = 'Hospital') AS hospitais, ",
+        "  (SELECT count_if(sem_hospital_mapeado) FROM indicadores_saude_municipio) AS municipios_sem_hospital ",
+        "FROM estabelecimentos_saude"
+      ]
+    },
+    {
+      "name": "ds_est",
+      "displayName": "Estabelecimentos de saúde",
+      "queryLines": [
+        "SELECT nome, tipo, drs_nome, rs_nome, latitude, longitude FROM estabelecimentos_saude"
+      ]
+    },
+    {
+      "name": "ds_ind",
+      "displayName": "Indicadores por município",
+      "queryLines": [
+        "SELECT coalesce(nome_municipio, cd_mun) AS municipio, drs_nome, rs_nome, area_km2, ",
+        "  qtd_hospitais, qtd_ubs_clinicas, qtd_farmacias, qtd_servicos, servicos_por_1000km2 ",
+        "FROM indicadores_saude_municipio ORDER BY servicos_por_1000km2 ASC, area_km2 DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "visao_geral",
+      "displayName": "Visão geral",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "cnt_estab",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_resumo",
+                  "fields": [
+                    {
+                      "name": "estabelecimentos",
+                      "expression": "`estabelecimentos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "estabelecimentos",
+                  "displayName": "Estabelecimentos de saúde (OSM)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Estabelecimentos de saúde (OSM)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_hosp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_resumo",
+                  "fields": [
+                    {
+                      "name": "hospitais",
+                      "expression": "`hospitais`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "hospitais",
+                  "displayName": "Hospitais"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hospitais"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_sem_hosp",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_resumo",
+                  "fields": [
+                    {
+                      "name": "municipios_sem_hospital",
+                      "expression": "`municipios_sem_hospital`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "municipios_sem_hospital",
+                  "displayName": "Municípios sem hospital mapeado"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Municípios sem hospital mapeado"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "map_estab",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_est",
+                  "fields": [
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {
+                    "fieldName": "latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "longitude"
+                  }
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Tipo"
+                }
+              },
+              "mark": {
+                "opacity": 0.7
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Estabelecimentos de saúde no mapa"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_drs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_est",
+                  "fields": [
+                    {
+                      "name": "drs_nome",
+                      "expression": "`drs_nome`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Estabelecimentos"
+                },
+                "y": {
+                  "fieldName": "drs_nome",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "DRS"
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Tipo"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Estabelecimentos por DRS e tipo"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_municipios",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ind",
+                  "fields": [
+                    {
+                      "name": "municipio",
+                      "expression": "`municipio`"
+                    },
+                    {
+                      "name": "drs_nome",
+                      "expression": "`drs_nome`"
+                    },
+                    {
+                      "name": "rs_nome",
+                      "expression": "`rs_nome`"
+                    },
+                    {
+                      "name": "area_km2",
+                      "expression": "`area_km2`"
+                    },
+                    {
+                      "name": "qtd_hospitais",
+                      "expression": "`qtd_hospitais`"
+                    },
+                    {
+                      "name": "qtd_ubs_clinicas",
+                      "expression": "`qtd_ubs_clinicas`"
+                    },
+                    {
+                      "name": "qtd_farmacias",
+                      "expression": "`qtd_farmacias`"
+                    },
+                    {
+                      "name": "servicos_por_1000km2",
+                      "expression": "`servicos_por_1000km2`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "municipio",
+                    "displayName": "Município"
+                  },
+                  {
+                    "fieldName": "drs_nome",
+                    "displayName": "DRS"
+                  },
+                  {
+                    "fieldName": "rs_nome",
+                    "displayName": "Região de Saúde"
+                  },
+                  {
+                    "fieldName": "area_km2",
+                    "displayName": "Área (km²)"
+                  },
+                  {
+                    "fieldName": "qtd_hospitais",
+                    "displayName": "Hospitais"
+                  },
+                  {
+                    "fieldName": "qtd_ubs_clinicas",
+                    "displayName": "UBS / Clínicas"
+                  },
+                  {
+                    "fieldName": "qtd_farmacias",
+                    "displayName": "Farmácias"
+                  },
+                  {
+                    "fieldName": "servicos_por_1000km2",
+                    "displayName": "Serviços por 1.000 km²"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Municípios: menor oferta mapeada primeiro"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "txt_fonte",
+            "textbox_spec": "Fonte: © colaboradores do OpenStreetMap (ODbL) e SES-SP. Dados colaborativos: ausência no mapa não significa ausência do serviço. Gerado pelo OPEN BRICKS MAP."
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 6,
+            "height": 1
+          }
+        }
+      ]
+    }
+  ]
+}

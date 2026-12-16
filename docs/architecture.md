@@ -16,15 +16,16 @@
 |--------|----------------------|-------------|
 | bronze | Volume `raw` (`.osm.pbf`), `osm_elements` | Leitura do PBF com o Apache Sedona (`osmpbf`), com `source` e `ingested_at` |
 | silver | `osm_nodes`, `osm_ways`, `osm_relations` | Esquemas em `open_bricks_map.osm.schema`; nós viram pontos, vias viram linhas ou polígonos (`missing_nodes` > 0 quando o recorte cortou nós) |
-| gold | `municipios_saude` (RS + RRAS + DRS por junção espacial), `osm_poi` (pontos de interesse com categoria e região de saúde); próximos: agregações H3 | Tipo `GEOMETRY`, comentários de coluna para o Genie |
+| gold | `municipios_saude`, `osm_poi`, `estabelecimentos_saude` (tipo padronizado, só SP), `indicadores_saude_municipio` (nome, área, contagens, densidade), `saude_h3` (resolução 7), `status_ingestao` | Tipo `GEOMETRY`, comentários em português; consumidas pelo dashboard, alerta e Genie |
 | ref | `municipios`, `regioes_saude`, `rras`, `drs` | Camadas da SES-SP carregadas de GeoJSON (`data/ref/sp_saude`) |
 
 ## Integração com Databricks
 
 - **Unity Catalog:** catálogo, schemas, tags e grants via `obm-setup-catalog` (job do Asset Bundle).
 - **AI/BI Dashboards:** mapas de pontos e coropléticos sobre tabelas gold.
-- **Genie:** espaço com tabelas gold/ref e instruções em português.
-- **Alerts:** consultas SQL sobre gold (ex.: região sem cobertura de serviço).
+- **Genie:** espaço com tabelas gold e instruções em português ([guia](genie.md)).
+- **Alerts:** `obm_osm_desatualizado` avisa quando a última ingestão do OSM passa de 35 dias.
+- **Dashboard:** `dashboards/saude_sp.lvdash.json`, publicado pelo bundle.
 - **Visual Data Prep / Lakeflow:** pipelines declarativos para atualização incremental do OSM.
 
 ## Pacote Python
@@ -35,6 +36,10 @@ src/open_bricks_map/
 ├── catalog.py    # SQL de setup do Unity Catalog (schemas, tags, grants)
 ├── spark.py      # SparkSession no Databricks ou local com Sedona
 ├── cli.py        # entry points (jobs do Asset Bundle)
+├── analytics/
+│   └── saude.py  # indicadores de saúde, H3 e status (gold)
+├── geodesy.py    # área geodésica em km² sem dependências
+├── spatial.py    # compatibilidade de funções ST_/H3 (Databricks x Sedona)
 ├── ref/
 │   └── sp_saude.py # regiões de saúde de SP: validação, tabelas ref e gold
 └── osm/

@@ -32,6 +32,8 @@ variables:
   catalog_ref:
     description: Existing catalog for the ref layer (empty = `catalog`).
     default: ""
+  warehouse_id:
+    description: SQL warehouse for the AI/BI dashboard and alert (databricks warehouses list).
   create_catalog:
     description: '"false" to use existing catalogs (no CREATE CATALOG, no catalog tags).'
     default: "true"

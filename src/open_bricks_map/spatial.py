@@ -26,3 +26,17 @@ def interior_point_function(spark) -> str:
     classic compute) even where serverless already has it.
     """
     return "ST_PointOnSurface" if has_function(spark, "ST_PointOnSurface") else "ST_Centroid"
+
+
+def h3_cell_expression(spark, geometry: str = "geometry", resolution: int = 7) -> str:
+    """SQL for the H3 cell (BIGINT) of a point geometry at ``resolution``.
+
+    Databricks has ``h3_longlatash3``; Apache Sedona has ``ST_H3CellIDs``.
+    """
+    if not 0 <= int(resolution) <= 15:
+        raise ValueError("H3 resolution must be between 0 and 15")
+    try:
+        spark.sql("SELECT h3_longlatash3(-46.63, -23.55, 7)").collect()
+        return f"h3_longlatash3(ST_X({geometry}), ST_Y({geometry}), {int(resolution)})"
+    except Exception:
+        return f"ST_H3CellIDs({geometry}, {int(resolution)}, true)[0]"
