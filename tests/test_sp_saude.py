@@ -61,3 +61,10 @@ def test_sql_uses_portable_st_functions():
 def test_cli_check_only(capsys):
     assert load_ref_sp_saude_main(["--data-dir", str(DATA), "--check-only"]) == 0
     assert "municipios=645" in capsys.readouterr().out
+
+
+def test_areas_are_plausible(layers):
+    total = sum(m["area_km2"] for m in layers["municipios"])
+    assert 247_000 < total < 251_000  # São Paulo state: ~248.2 thousand km²
+    capital = next(m for m in layers["municipios"] if m["cd_mun6"] == "355030")
+    assert 1_500 < capital["area_km2"] < 1_550  # official: ~1,521 km²

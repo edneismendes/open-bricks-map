@@ -6,7 +6,7 @@ Delta Lake e Unity Catalog, sem licenças proprietárias de GIS.
 
 > 🇬🇧 English summary below.
 
-> **Status:** pré-alfa (v0.1.0.dev0). Fundação, regiões de saúde de SP e ingestão do OpenStreetMap prontas; análises e dashboards vêm a seguir.
+> **Status:** pré-alfa. Fundação, regiões de saúde de SP, ingestão do OpenStreetMap, indicadores de saúde, dashboard AI/BI, alerta e guia do Genie prontos.
 
 ## Por que existe
 
@@ -47,7 +47,14 @@ databricks bundle deploy -t dev
 databricks bundle run obm_setup_catalog -t dev
 databricks bundle run obm_load_ref_sp_saude -t dev   # regiões de saúde de SP
 databricks bundle run obm_ingest_osm -t dev          # OpenStreetMap (Sudeste, Geofabrik)
+databricks bundle run obm_build_analytics -t dev     # indicadores de saúde, H3, status
 ```
+
+O deploy também cria o dashboard **Oferta de serviços de saúde - SP** (mapa, contadores, ranking
+de municípios) e o alerta **Dados do OpenStreetMap desatualizados** (mais de 35 dias). Para isso
+informe um SQL warehouse com `--var="warehouse_id=<id>"` (veja `databricks warehouses list`) e o
+catálogo da camada gold com `--var="catalog_gold=<catalogo>"`. Requer Databricks CLI 0.279 ou mais
+nova. O espaço Genie em português é criado pela interface seguindo [docs/genie.md](docs/genie.md).
 
 O segundo job carrega as camadas da SES-SP (645 municípios, 63 Regiões de Saúde, 19 RRAS e 17 DRS)
 em `ref` e cria `gold.municipios_saude`, onde o DRS de cada município vem de uma junção espacial.
@@ -105,8 +112,8 @@ pip install -e ".[local,dev]"
 | 1 | Fundação: pacote Python, Unity Catalog, Asset Bundle, CI | ✅ |
 | 2a | Camada de referência: regiões de saúde de SP (municípios, RS, RRAS, DRS) | ✅ |
 | 2b | Ingestão OSM (PBF → Delta: nós, vias, relações, pontos de interesse por região de saúde) | ✅ |
-| 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | 🔜 |
-| 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
+| 3 | Indicadores de saúde por município, grade H3, dashboard AI/BI, alerta e guia do Genie | ✅ |
+| 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | 🔜 |
 
 ## Contribuindo
 

@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from open_bricks_map.config import ObmConfig
+from open_bricks_map.geodesy import geojson_area_km2
 
 Row = dict[str, Any]
 
@@ -39,6 +40,7 @@ TABLES: dict[str, dict[str, Any]] = {
             "rs_nome": "Nome da Região de Saúde.",
             "rras_id": "Número da Rede Regional de Atenção à Saúde (1 a 19).",
             "rras_nome": "Nome da RRAS.",
+            "area_km2": "Área aproximada em km² (cálculo geodésico sobre WGS84).",
             "geometry_geojson": "Limite do município em GeoJSON (WGS84).",
         },
     },
@@ -50,6 +52,7 @@ TABLES: dict[str, dict[str, Any]] = {
             "rras_id": "RRAS a que a Região de Saúde pertence.",
             "rras_nome": "Nome da RRAS.",
             "qtd_municipios": "Quantidade de municípios na Região de Saúde.",
+            "area_km2": "Área aproximada em km² (cálculo geodésico sobre WGS84).",
             "geometry_geojson": "Limite da Região de Saúde em GeoJSON (WGS84).",
         },
     },
@@ -59,6 +62,7 @@ TABLES: dict[str, dict[str, Any]] = {
             "rras_id": "Número da RRAS (1 a 19).",
             "rras_nome": "Nome da RRAS.",
             "qtd_municipios": "Quantidade de municípios na RRAS.",
+            "area_km2": "Área aproximada em km² (cálculo geodésico sobre WGS84).",
             "geometry_geojson": "Limite da RRAS em GeoJSON (WGS84).",
         },
     },
@@ -67,6 +71,7 @@ TABLES: dict[str, dict[str, Any]] = {
         "columns": {
             "drs_id": "Número do DRS (1 a 17).",
             "drs_nome": "Nome do DRS.",
+            "area_km2": "Área aproximada em km² (cálculo geodésico sobre WGS84).",
             "geometry_geojson": "Limite do DRS em GeoJSON (WGS84).",
         },
     },
@@ -102,6 +107,10 @@ def _geojson(feature: Mapping[str, Any]) -> str:
     return json.dumps(feature["geometry"], separators=(",", ":"))
 
 
+def _area(feature: Mapping[str, Any]) -> float:
+    return round(geojson_area_km2(feature["geometry"]), 3)
+
+
 def load_layers(data_dir: str | Path) -> dict[str, list[Row]]:
     """Read and cross-check the SES-SP files. Returns rows per ``ref`` table."""
     d = Path(data_dir)
@@ -127,6 +136,7 @@ def load_layers(data_dir: str | Path) -> dict[str, list[Row]]:
                 "rs_nome": rs_names.get(rs_id, rs_id),
                 "rras_id": int(rras_id),
                 "rras_nome": rras_names.get(str(int(rras_id)), f"RRAS {int(rras_id):02d}"),
+                "area_km2": _area(f),
                 "geometry_geojson": _geojson(f),
             }
         )
@@ -157,6 +167,7 @@ def load_layers(data_dir: str | Path) -> dict[str, list[Row]]:
                 "rras_id": rras_id,
                 "rras_nome": rras_names.get(str(rras_id), f"RRAS {rras_id:02d}"),
                 "qtd_municipios": count_rs[rs_id],
+                "area_km2": _area(f),
                 "geometry_geojson": _geojson(f),
             }
         )
@@ -169,6 +180,7 @@ def load_layers(data_dir: str | Path) -> dict[str, list[Row]]:
                 "rras_id": rras_id,
                 "rras_nome": f["properties"].get("RRAS_NOME") or f"RRAS {rras_id:02d}",
                 "qtd_municipios": count_rras.get(rras_id, 0),
+                "area_km2": _area(f),
                 "geometry_geojson": _geojson(f),
             }
         )
@@ -177,6 +189,7 @@ def load_layers(data_dir: str | Path) -> dict[str, list[Row]]:
         {
             "drs_id": int(f["properties"]["DRS_ID"]),
             "drs_nome": f["properties"]["DRS_NOME"],
+            "area_km2": _area(f),
             "geometry_geojson": _geojson(f),
         }
         for f in _features(d / "geo_drs.geojson")
@@ -224,7 +237,7 @@ def gold_municipios_saude_sql(
     )
     return [
         f"CREATE OR REPLACE TABLE {fq} USING DELTA COMMENT {_sql_str(comment)} AS "
-        "SELECT m.cd_mun, m.cd_mun6, m.rs_id, m.rs_nome, m.rras_id, m.rras_nome, "
+        "SELECT m.cd_mun, m.cd_mun6, m.rs_id, m.rs_nome, m.rras_id, m.rras_nome, m.area_km2, "
         "d.drs_id, d.drs_nome, m.geometry "
         f"FROM {mun} m LEFT JOIN {drs} d "
         f"ON ST_Contains(d.geometry, {interior_point}(m.geometry))",
@@ -236,15 +249,20 @@ def gold_municipios_saude_sql(
 
 def write_tables(spark, cfg: ObmConfig, layers: Mapping[str, list[Row]]) -> list[str]:
     """Create the ``ref`` tables and ``gold.municipios_saude``. Returns table names."""
-    from pyspark.sql.types import IntegerType, StringType, StructField, StructType
+    from pyspark.sql.types import (
+        DoubleType,
+        IntegerType,
+        StringType,
+        StructField,
+        StructType,
+    )
 
     int_cols = {"rras_id", "drs_id", "qtd_municipios"}
+    types = {c: IntegerType() for c in int_cols} | {"area_km2": DoubleType()}
     created = []
     for name, rows in layers.items():
         cols = list(TABLES[name]["columns"])
-        schema = StructType(
-            [StructField(c, IntegerType() if c in int_cols else StringType()) for c in cols]
-        )
+        schema = StructType([StructField(c, types.get(c, StringType())) for c in cols])
         view = f"_obm_src_{name}"
         spark.createDataFrame([[r[c] for c in cols] for r in rows], schema).createOrReplaceTempView(
             view

@@ -1,0 +1,35 @@
+resources:
+  jobs:
+    obm_build_analytics:
+      name: "[OPEN BRICKS MAP] Build health analytics"
+      description: >
+        Builds gold.estabelecimentos_saude, gold.indicadores_saude_municipio, gold.saude_h3 and
+        gold.status_ingestao from the OSM and health-region layers. Serverless, a few minutes.
+        Run after obm_load_ref_sp_saude and obm_ingest_osm.
+      tags:
+        project: open_bricks_map
+      tasks:
+        - task_key: build_analytics
+          environment_key: default
+          python_wheel_task:
+            package_name: open_bricks_map
+            entry_point: obm-build-analytics
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix
+              - ${var.schema_prefix}
+              - --bronze-catalog
+              - ${var.catalog_bronze}
+              - --silver-catalog
+              - ${var.catalog_silver}
+              - --gold-catalog
+              - ${var.catalog_gold}
+              - --ref-catalog
+              - ${var.catalog_ref}
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl

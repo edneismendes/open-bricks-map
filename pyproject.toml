@@ -42,6 +42,7 @@ dev = [
 obm-setup-catalog = "open_bricks_map.cli:setup_catalog_main"
 obm-load-ref-sp-saude = "open_bricks_map.cli:load_ref_sp_saude_main"
 obm-ingest-osm = "open_bricks_map.cli:ingest_osm_main"
+obm-build-analytics = "open_bricks_map.cli:build_analytics_main"
 
 [project.urls]
 Homepage = "https://github.com/edneismendes/open-bricks-map"

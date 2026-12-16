@@ -88,3 +88,24 @@ def test_per_layer_catalog_flags(capsys):
     out = capsys.readouterr().out
     assert "`x_raw`.`bronze`" in out
     assert "`open_bricks_map`.`silver`" in out
+
+
+def test_dashboard_widgets_reference_dataset_fields():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    dash = json.loads((root / "dashboards" / "saude_sp.lvdash.json").read_text(encoding="utf-8"))
+    datasets = {d["name"] for d in dash["datasets"]}
+    for item in dash["pages"][0]["layout"]:
+        widget = item["widget"]
+        for q in widget.get("queries", []):
+            assert q["query"]["datasetName"] in datasets
+            fields = {f["name"] for f in q["query"]["fields"]}
+            enc = widget["spec"]["encodings"]
+            names = [c["fieldName"] for c in enc.get("columns", [])]
+            names += [
+                v["fieldName"] for v in enc.values() if isinstance(v, dict) and "fieldName" in v
+            ]
+            names += [v["fieldName"] for v in enc.get("coordinates", {}).values()]
+            assert set(names) <= fields, widget["name"]

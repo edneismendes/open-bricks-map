@@ -173,5 +173,21 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def build_analytics_main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="obm-build-analytics",
+        description="Build gold analytics tables (health services by município, H3, status).",
+    )
+    _add_location_args(parser)
+    args = parser.parse_args(argv)
+
+    from open_bricks_map.analytics import saude
+    from open_bricks_map.spark import get_spark
+
+    for table in saude.build(get_spark(), _location(args)):
+        print(f"  criada: {table}")
+    return 0
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(setup_catalog_main())

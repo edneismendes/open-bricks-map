@@ -59,7 +59,7 @@ class TestPipelineOnSpark:
     def test_rerun_only_gold(self, spark, cfg):
         spark.sql(f"DROP TABLE {cfg.table('gold', 'osm_poi')}")
         pipeline.run(spark, cfg, None, start_at="gold")
-        assert spark.table(cfg.table("gold", "osm_poi")).count() == 3
+        assert spark.table(cfg.table("gold", "osm_poi")).count() == 6
 
     def test_every_geometry_is_wgs84(self, spark, cfg):
         for layer, table in [
@@ -81,7 +81,7 @@ class TestPipelineOnSpark:
     def test_bronze_keeps_every_element(self, spark, cfg):
         df = spark.table(cfg.table("bronze", "osm_elements"))
         counts = {r.kind: r["count"] for r in df.groupBy("kind").count().collect()}
-        assert counts == {"node": 8, "way": 2, "relation": 1}
+        assert counts == {"node": 12, "way": 2, "relation": 2}
 
     def test_ways_get_line_and_polygon(self, spark, cfg):
         rows = {
@@ -96,7 +96,7 @@ class TestPipelineOnSpark:
         assert rows[101].missing_nodes == 0
 
     def test_relation_members(self, spark, cfg):
-        rel = spark.table(cfg.table("silver", "osm_relations")).first()
+        rel = spark.table(cfg.table("silver", "osm_relations")).filter("id = 1000").first()
         assert rel.members[0].asDict() == {"type": "way", "ref": 100, "role": "outer"}
 
     def test_poi_has_category_and_health_region(self, spark, cfg):
@@ -109,6 +109,8 @@ class TestPipelineOnSpark:
         assert hospital.drs_nome == "Grande São Paulo"
         assert poi[("way", 100)].category == classify({"amenity": "hospital"})
         assert ("way", 101) not in poi  # roads are lines, not points of interest
+        assert ("node", 4) not in poi  # veterinary is not a health category
+        assert poi[("node", 6)].cd_mun is None  # Rio de Janeiro: outside SP regions
 
 
 def test_gold_poi_sql_centroid_fallback():
