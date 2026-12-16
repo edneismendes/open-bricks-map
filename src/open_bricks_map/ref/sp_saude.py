@@ -202,7 +202,8 @@ def ref_table_sql(cfg: ObmConfig, name: str, source_view: str) -> list[str]:
     fq = cfg.table("ref", name)
     stmts = [
         f"CREATE OR REPLACE TABLE {fq} USING DELTA COMMENT {_sql_str(meta['comment'])} AS "
-        f"SELECT *, ST_GeomFromGeoJSON(geometry_geojson) AS geometry FROM {source_view}"
+        f"SELECT *, ST_SetSRID(ST_GeomFromGeoJSON(geometry_geojson), 4326) AS geometry "
+        f"FROM {source_view}"
     ]
     for col, text in {**meta["columns"], "geometry": GEOMETRY_COMMENT}.items():
         stmts.append(f"ALTER TABLE {fq} ALTER COLUMN {col} COMMENT {_sql_str(text)}")

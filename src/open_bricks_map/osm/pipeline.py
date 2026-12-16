@@ -9,7 +9,10 @@
   :mod:`open_bricks_map.osm.tags`), linked to município, Região de Saúde, RRAS
   and DRS by a spatial join with ``gold.municipios_saude`` when it exists.
 
-Only portable functions are used (``ST_Point``, ``ST_GeomFromWKT``,
+All geometries are WGS84 (SRID 4326), the same as the ``ref`` layers, because
+Databricks refuses spatial predicates between different SRIDs.
+
+Only portable functions are used (``ST_Point``, ``ST_GeomFromWKT``, ``ST_SetSRID``,
 ``ST_PointOnSurface``, ``ST_Contains``), so the same code runs on Databricks
 (native Spatial SQL) and on any Spark with Apache Sedona.
 
@@ -83,7 +86,7 @@ def silver_sql(cfg: ObmConfig) -> list[str]:
         f"CREATE OR REPLACE TABLE {nodes} USING DELTA "
         f"COMMENT {_sql_str('Nós OSM: pontos com coordenadas e tags.')} AS "
         f"SELECT {_COMMON}, location.latitude AS lat, location.longitude AS lon, "
-        "ST_Point(location.longitude, location.latitude) AS geometry "
+        "ST_SetSRID(ST_Point(location.longitude, location.latitude), 4326) AS geometry "
         f"FROM {bronze} WHERE kind = 'node'",
         # Ways: order node coordinates by position and build WKT, then geometry.
         f"CREATE OR REPLACE TABLE {ways} USING DELTA "
@@ -109,8 +112,8 @@ def silver_sql(cfg: ObmConfig) -> list[str]:
         f"SELECT {_COMMON}, node_refs, is_closed, is_area, CAST(missing_nodes AS INT) "
         "AS missing_nodes, "
         "CASE WHEN missing_nodes > 0 OR size(node_refs) < 2 THEN NULL "
-        "WHEN is_area THEN ST_GeomFromWKT(concat('POLYGON((', coords, '))')) "
-        "ELSE ST_GeomFromWKT(concat('LINESTRING(', coords, ')')) END AS geometry "
+        "WHEN is_area THEN ST_GeomFromWKT(concat('POLYGON((', coords, '))'), 4326) "
+        "ELSE ST_GeomFromWKT(concat('LINESTRING(', coords, ')'), 4326) END AS geometry "
         "FROM typed",
         f"CREATE OR REPLACE TABLE {relations} USING DELTA "
         f"COMMENT {_sql_str('Relações OSM: membros (nós, vias, relações) com papéis.')} AS "
@@ -133,11 +136,12 @@ def gold_poi_sql(
     nodes, ways = cfg.table("silver", "osm_nodes"), cfg.table("silver", "osm_ways")
     poi = cfg.table("gold", "osm_poi")
     base = (
-        f"SELECT 'node' AS osm_type, id AS osm_id, tags, geometry FROM {nodes} "
+        f"SELECT 'node' AS osm_type, id AS osm_id, tags, ST_SetSRID(geometry, 4326) AS geometry "
+        f"FROM {nodes} "
         f"WHERE size(tags) > 0 AND ({category_sql()}) IS NOT NULL "
         "UNION ALL "
         "SELECT 'way' AS osm_type, id AS osm_id, tags, "
-        f"{interior_point}(geometry) AS geometry "
+        f"ST_SetSRID({interior_point}(geometry), 4326) AS geometry "
         f"FROM {ways} WHERE is_area AND geometry IS NOT NULL "
         f"AND ({category_sql()}) IS NOT NULL AND ({category_sql()}) NOT IN ('building', 'landuse')"
     )

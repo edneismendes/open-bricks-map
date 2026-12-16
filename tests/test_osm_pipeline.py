@@ -61,6 +61,23 @@ class TestPipelineOnSpark:
         pipeline.run(spark, cfg, None, start_at="gold")
         assert spark.table(cfg.table("gold", "osm_poi")).count() == 3
 
+    def test_every_geometry_is_wgs84(self, spark, cfg):
+        for layer, table in [
+            ("silver", "osm_nodes"),
+            ("silver", "osm_ways"),
+            ("gold", "osm_poi"),
+            ("ref", "municipios"),
+            ("gold", "municipios_saude"),
+        ]:
+            srids = {
+                r[0]
+                for r in spark.sql(
+                    f"SELECT DISTINCT ST_SRID(geometry) FROM {cfg.table(layer, table)} "
+                    "WHERE geometry IS NOT NULL"
+                ).collect()
+            }
+            assert srids == {4326}, (table, srids)
+
     def test_bronze_keeps_every_element(self, spark, cfg):
         df = spark.table(cfg.table("bronze", "osm_elements"))
         counts = {r.kind: r["count"] for r in df.groupBy("kind").count().collect()}
