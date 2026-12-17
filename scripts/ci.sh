@@ -4,6 +4,7 @@
 #   ./scripts/ci.sh            # lint + tests + wheel
 #   ./scripts/ci.sh --fast     # lint + tests without Spark
 #   ./scripts/ci.sh --full     # also Delta + Sedona integration (downloads jars once)
+# Editor tests run against PostGIS when OBM_TEST_PG_DSN is set (docker compose up -d postgis).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -20,6 +21,7 @@ $PY -m ruff check .
 $PY -m ruff format --check .
 
 echo "== test =="
+[[ -z "${OBM_TEST_PG_DSN:-}" ]] && echo "(OBM_TEST_PG_DSN not set: PostGIS editor tests will be skipped)"
 $PY -m pytest -q "${MARK[@]}"
 
 echo "== bundle (wheel) =="

@@ -98,6 +98,18 @@ pip install -e ".[local,dev]"
 ./scripts/ci.sh --full   # inclui integração com Delta Lake + Sedona (baixa os jars uma vez)
 ```
 
+### Editor colaborativo (em construção)
+
+Um editor web no estilo OpenStreetMap para desenhar polígonos, importar e converter mapas e usar
+imagens de satélite, com edições versionadas e revisadas. A base já existe: o banco de edição em
+PostGIS (Lakebase no Databricks), com changesets, versões e histórico. Veja
+[docs/editor.md](docs/editor.md) e o [ADR 0002](docs/adr/0002-editor-colaborativo.md).
+
+```bash
+pip install -e ".[edit]" && docker compose up -d postgis
+PGHOST=localhost PGDATABASE=obm PGUSER=obm PGPASSWORD=obm obm-edit-migrate
+```
+
 ## Roteiro
 
 | Fase | Entrega | Status |
@@ -107,6 +119,8 @@ pip install -e ".[local,dev]"
 | 2b | Ingestão OSM (PBF → Delta: nós, vias, relações, pontos de interesse por região de saúde) | ✅ |
 | 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | 🔜 |
 | 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
+| E1 | Editor colaborativo: banco de edição (nós, vias, relações, changesets, histórico) em PostGIS/Lakebase | ✅ |
+| E2–E8 | Editor: Databricks App com mapa, desenho de polígonos, importar/converter/exportar, publicação no Delta, imagens de satélite, revisão e governança, GeoAI | ⏳ |
 
 ## Contribuindo
 
