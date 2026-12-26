@@ -1,0 +1,40 @@
+# Map viewer (step 2 of the collaborative editor) as a Databricks App.
+# Every query runs as the signed-in user (on-behalf-of authorization, scope "sql"),
+# so Unity Catalog grants decide what each person sees.
+#   databricks bundle deploy -t dev --var="warehouse_id=<id>"
+#   databricks bundle run obm_map_app -t dev
+resources:
+  apps:
+    obm_map_app:
+      name: obm-map-${bundle.target}
+      description: OPEN BRICKS MAP - mapa das camadas ref e gold (SES-SP e OpenStreetMap).
+      source_code_path: ../app
+      resources:
+        - name: sql-warehouse
+          description: Warehouse used for the map queries.
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      user_api_scopes:
+        - sql
+      config:
+        command:
+          - uvicorn
+          - obm_app.main:app
+          - --host
+          - 0.0.0.0
+          - --port
+          - $DATABRICKS_APP_PORT
+        env:
+          - name: OBM_WAREHOUSE_ID
+            value: ${var.warehouse_id}
+          - name: OBM_CATALOG
+            value: ${var.catalog}
+          - name: OBM_CATALOG_REF
+            value: ${var.catalog_ref}
+          - name: OBM_CATALOG_GOLD
+            value: ${var.catalog_gold}
+          - name: OBM_SCHEMA_PREFIX
+            value: ${var.schema_prefix}
+          - name: OBM_BASEMAP_URL
+            value: ${var.basemap_url}

@@ -1,0 +1,24 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2328;
+}
+html, body, #root { height: 100%; margin: 0; }
+.app { display: flex; height: 100%; }
+.panel {
+  width: 300px; flex: none; padding: 16px; box-sizing: border-box; overflow-y: auto;
+  border-right: 1px solid #d0d7de; background: #fff; display: flex; flex-direction: column;
+}
+.panel h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: 0.02em; }
+.panel h2 { font-size: 13px; text-transform: uppercase; color: #59636e; margin: 20px 0 8px; }
+.map { flex: 1; }
+.layers { list-style: none; padding: 0; margin: 0; }
+.layers li { margin-bottom: 10px; font-size: 14px; }
+.layers label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.layers .small { margin-left: 46px; }
+.swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; opacity: 0.85; }
+.muted { color: #59636e; margin: 0; }
+.small { font-size: 12px; }
+.error { color: #cf222e; font-size: 13px; }
+.panel footer { margin-top: auto; padding-top: 16px; }
+.maplibregl-popup-content table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+.maplibregl-popup-content th { text-align: left; color: #59636e; padding-right: 8px; font-weight: 500; }

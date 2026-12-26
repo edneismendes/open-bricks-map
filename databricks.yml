@@ -32,6 +32,8 @@ variables:
   catalog_ref:
     description: Existing catalog for the ref layer (empty = `catalog`).
     default: ""
+  warehouse_id:
+    description: SQL warehouse for the AI/BI dashboard and alert (databricks warehouses list).
   create_catalog:
     description: '"false" to use existing catalogs (no CREATE CATALOG, no catalog tags).'
     default: "true"
@@ -53,6 +55,9 @@ variables:
   node_type_id:
     description: VM type for the OSM ingestion job cluster (Azure default).
     default: Standard_D8ds_v5
+  basemap_url:
+    description: Raster tile URL of the map app's base map ({z}/{x}/{y}).
+    default: https://tile.openstreetmap.org/{z}/{x}/{y}.png
   sedona_version:
     description: Apache Sedona version (jar gives the osmpbf reader).
     default: 1.9.1

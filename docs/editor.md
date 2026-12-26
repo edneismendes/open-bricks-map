@@ -5,7 +5,41 @@ O editor segue o modelo do OpenStreetMap: **nós** (pontos), **vias** (linhas e 
 editados dentro de um **changeset** (autor, comentário e fonte). A decisão está no
 [ADR 0002](adr/0002-editor-colaborativo.md).
 
-> **Status:** etapa 1 de 8, o banco de edição e as regras. A Databricks App com o mapa vem na etapa 2.
+> **Status:** etapas 1 e 2 de 8: o banco de edição com as regras, e a Databricks App com o mapa
+> das camadas atuais (ainda sem desenho, que vem na etapa 3).
+
+## Visualizador (Databricks App)
+
+A pasta [`app/`](../app) tem a App: uma API FastAPI e um frontend React + MapLibre GL JS. Ela
+mostra as camadas `ref` (DRS, RRAS, Regiões de Saúde, municípios) e os pontos de interesse de
+`gold.osm_poi` sobre um mapa base do OpenStreetMap. Os pontos são carregados pela área visível, a
+partir do zoom 11.
+
+Cada consulta roda **como a pessoa logada** (autorização em nome do usuário, escopo `sql`): os
+grants, filtros de linha e máscaras do Unity Catalog valem sem código extra. Sem o token do usuário
+a App responde 401, em vez de usar a identidade dela.
+
+```bash
+databricks bundle deploy -t dev --var="warehouse_id=<id do SQL warehouse>"
+databricks bundle run obm_map_app -t dev        # inicia a App e mostra a URL
+```
+
+No deploy, a Databricks roda `npm install`, `pip install -r requirements.txt` e `npm run build`
+dentro de `app/`, e inicia o `uvicorn`. As variáveis de catálogo do bundle (`catalog`,
+`catalog_ref`, `catalog_gold`, `schema_prefix`) chegam à App como ambiente. O mapa base pode ser
+trocado com `--var="basemap_url=https://.../{z}/{x}/{y}.png"`; os tiles do OpenStreetMap têm
+[política de uso](https://operations.osmfoundation.org/policies/tiles/) e servem para uso leve.
+
+### Localmente, sem Databricks
+
+```bash
+pip install -e ".[app]"
+cd app && npm install && npm run build
+OBM_LOCAL_DATA_DIR=../data/ref/sp_saude uvicorn obm_app.main:app --reload
+# abra http://localhost:8000 (API em /api/docs)
+```
+
+No modo local a App lê os GeoJSON da SES-SP do repositório; os pontos do OSM só existem no gold.
 
 ## Como um desenho vira dados
 

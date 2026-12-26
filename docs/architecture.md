@@ -34,6 +34,9 @@ relações, changesets e histórico (schema `obm_edit`). Delta continua sendo a 
 edições aprovadas serão publicadas no `gold` por job. Detalhes em [editor.md](editor.md) e no
 [ADR 0002](adr/0002-editor-colaborativo.md).
 
+A interface é uma Databricks App em [`app/`](../app) (FastAPI + React + MapLibre GL JS), que lê as
+camadas pelo SQL warehouse com o token do usuário logado.
+
 ## Pacote Python
 
 ```
