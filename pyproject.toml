@@ -36,6 +36,14 @@ local = [
 edit = [
   "psycopg[binary]>=3.2",
 ]
+# Map web app (app/), for local runs and tests; on Databricks it uses app/requirements.txt.
+app = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "databricks-sql-connector>=3.4",
+  "databricks-sdk>=0.40",
+  "httpx>=0.27",
+]
 dev = [
   "pytest>=8",
   "osmium>=4.0",

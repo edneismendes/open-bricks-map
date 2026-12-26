@@ -23,7 +23,8 @@ automaticamente: `pip install pre-commit && pre-commit install --hook-type pre-p
 
 Testes que sobem Spark local têm o marcador `spark` (`pytest -m spark` ou `pytest -m "not spark"`).
 Testes do editor que usam PostGIS têm o marcador `postgis` e só rodam com `OBM_TEST_PG_DSN`
-(veja [docs/editor.md](docs/editor.md)).
+(veja [docs/editor.md](docs/editor.md)). A App em `app/` tem testes em `tests/test_app.py` (extra
+`app`); o frontend é compilado com `cd app && npm install && npm run build`.
 
 ## Regras / Guidelines
 

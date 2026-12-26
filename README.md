@@ -105,6 +105,9 @@ imagens de satélite, com edições versionadas e revisadas. A base já existe: 
 PostGIS (Lakebase no Databricks), com changesets, versões e histórico. Veja
 [docs/editor.md](docs/editor.md) e o [ADR 0002](docs/adr/0002-editor-colaborativo.md).
 
+O mapa já roda como Databricks App (`databricks bundle deploy -t dev --var="warehouse_id=<id>"`
+e `databricks bundle run obm_map_app -t dev`) ou localmente com os GeoJSON da SES-SP.
+
 ```bash
 pip install -e ".[edit]" && docker compose up -d postgis
 PGHOST=localhost PGDATABASE=obm PGUSER=obm PGPASSWORD=obm obm-edit-migrate
@@ -120,7 +123,8 @@ PGHOST=localhost PGDATABASE=obm PGUSER=obm PGPASSWORD=obm obm-edit-migrate
 | 3 | Análises (H3, proximidade, cobertura), dashboard AI/BI, espaço Genie, Alerts | 🔜 |
 | 4 | Contrato de módulos de parceiros e proposta de integração ao workspace Databricks | ⏳ |
 | E1 | Editor colaborativo: banco de edição (nós, vias, relações, changesets, histórico) em PostGIS/Lakebase | ✅ |
-| E2–E8 | Editor: Databricks App com mapa, desenho de polígonos, importar/converter/exportar, publicação no Delta, imagens de satélite, revisão e governança, GeoAI | ⏳ |
+| E2 | Editor: Databricks App com o mapa das camadas da SES-SP e dos pontos do OSM, como o usuário logado | ✅ |
+| E3–E8 | Editor: desenho de polígonos, importar/converter/exportar, publicação no Delta, imagens de satélite, revisão e governança, GeoAI | ⏳ |
 
 ## Contribuindo
 
