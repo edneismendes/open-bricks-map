@@ -32,6 +32,10 @@ local = [
   "pandas>=2.0",
   "pyarrow>=15",
 ]
+# Collaborative editor (PostgreSQL + PostGIS / Lakebase).
+edit = [
+  "psycopg[binary]>=3.2",
+]
 dev = [
   "pytest>=8",
   "osmium>=4.0",
@@ -42,6 +46,7 @@ dev = [
 obm-setup-catalog = "open_bricks_map.cli:setup_catalog_main"
 obm-load-ref-sp-saude = "open_bricks_map.cli:load_ref_sp_saude_main"
 obm-ingest-osm = "open_bricks_map.cli:ingest_osm_main"
+obm-edit-migrate = "open_bricks_map.cli:edit_migrate_main"
 
 [project.urls]
 Homepage = "https://github.com/edneismendes/open-bricks-map"
@@ -56,6 +61,7 @@ addopts = "-ra"
 markers = [
   "spark: tests that start a local Spark session (slower; need Java 17+)",
   "sedona: tests that need Delta + Sedona jars (set OBM_SPARK_PACKAGES)",
+  "postgis: tests that need a PostGIS database (set OBM_TEST_PG_DSN)",
 ]
 
 [tool.ruff]

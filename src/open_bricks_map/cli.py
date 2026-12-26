@@ -173,5 +173,37 @@ def ingest_osm_main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def edit_migrate_main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="obm-edit-migrate",
+        description=(
+            "Create or update the editing database (PostGIS / Lakebase). Without --dsn, the"
+            " standard PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD and PGSSLMODE are used."
+        ),
+    )
+    parser.add_argument("--dsn", default="", help="libpq connection string (default: PG* vars)")
+    parser.add_argument("--dry-run", action="store_true", help="Only print the SQL of each file.")
+    args = parser.parse_args(argv)
+
+    from open_bricks_map.edit import migrate
+
+    if args.dry_run:
+        for version, sql in migrate.migration_files():
+            print(f"-- {version}\n{sql}")
+        return 0
+    try:
+        import psycopg
+    except ImportError:
+        parser.error('psycopg is missing: pip install "open-bricks-map[edit]"')
+
+    with psycopg.connect(args.dsn, autocommit=True) as conn:
+        applied = migrate.migrate(conn)
+    if applied:
+        print(f"OPEN BRICKS MAP: migrações aplicadas: {', '.join(applied)}")
+    else:
+        print("OPEN BRICKS MAP: banco de edição já está atualizado.")
+    return 0
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(setup_catalog_main())

@@ -1,0 +1,23 @@
+# Editing database for local development and tests (outside Databricks).
+#   docker compose up -d postgis
+#   export PGHOST=localhost PGPORT=5432 PGDATABASE=obm PGUSER=obm PGPASSWORD=obm
+#   obm-edit-migrate
+# Local only: the password below is a development default, never use it elsewhere.
+services:
+  postgis:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: obm
+      POSTGRES_USER: obm
+      POSTGRES_PASSWORD: obm
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - obm_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U obm -d obm"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  obm_pgdata:

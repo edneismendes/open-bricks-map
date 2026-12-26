@@ -22,6 +22,8 @@ de cada push, e cole a saída no PR quando o GitHub Actions estiver indisponíve
 automaticamente: `pip install pre-commit && pre-commit install --hook-type pre-push`.
 
 Testes que sobem Spark local têm o marcador `spark` (`pytest -m spark` ou `pytest -m "not spark"`).
+Testes do editor que usam PostGIS têm o marcador `postgis` e só rodam com `OBM_TEST_PG_DSN`
+(veja [docs/editor.md](docs/editor.md)).
 
 ## Regras / Guidelines
 

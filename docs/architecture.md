@@ -27,6 +27,13 @@
 - **Alerts:** consultas SQL sobre gold (ex.: região sem cobertura de serviço).
 - **Visual Data Prep / Lakeflow:** pipelines declarativos para atualização incremental do OSM.
 
+## Editor colaborativo
+
+Edição acontece num Postgres com PostGIS (Lakebase no Databricks), no modelo do OSM: nós, vias,
+relações, changesets e histórico (schema `obm_edit`). Delta continua sendo a fonte da análise; as
+edições aprovadas serão publicadas no `gold` por job. Detalhes em [editor.md](editor.md) e no
+[ADR 0002](adr/0002-editor-colaborativo.md).
+
 ## Pacote Python
 
 ```
@@ -37,6 +44,11 @@ src/open_bricks_map/
 ├── cli.py        # entry points (jobs do Asset Bundle)
 ├── ref/
 │   └── sp_saude.py # regiões de saúde de SP: validação, tabelas ref e gold
+├── edit/
+│   ├── model.py  # modelo OSM de edição, validação, desenho GeoJSON -> nós/vias/relações
+│   ├── store.py  # aplica changesets no PostGIS (versões, conflitos, histórico)
+│   ├── migrate.py # migrações SQL (obm-edit-migrate)
+│   └── migrations/0001_init.sql
 └── osm/
     ├── schema.py # esquemas Spark de nós, vias e relações
     ├── pipeline.py # PBF -> bronze -> silver -> gold (SQL ST_ portável)

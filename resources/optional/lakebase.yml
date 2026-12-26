@@ -1,0 +1,13 @@
+# OPTIONAL: Lakebase (managed PostgreSQL) project for the collaborative editor.
+# Not deployed by default: a Lakebase project is billed while its compute runs.
+# To use it, copy this file to resources/ (or add it to `include` in databricks.yml) and deploy.
+# Needs the Databricks CLI 0.287.0 or later and Lakebase enabled in the workspace.
+# Then run the migrations with the connection details from the Lakebase "Connect" dialog:
+#   PGHOST=<host> PGDATABASE=<database> PGUSER=<you> PGPASSWORD=<OAuth token> \
+#   PGSSLMODE=require obm-edit-migrate
+resources:
+  postgres_projects:
+    obm_editor:
+      project_id: obm-editor-${bundle.target}
+      display_name: OPEN BRICKS MAP editor (${bundle.target})
+      pg_version: 17
